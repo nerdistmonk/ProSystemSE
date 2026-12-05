@@ -25,7 +25,7 @@
 
 ![image](shot.png)
 
-# Default Controls for gamepads
+# Default Controls for gamepads (You can remap them in the menu)
 
 **D-Pad: Joystick Direction**
 
@@ -37,7 +37,7 @@
 
 **Back Button: Console Select**
 
-# Default Controls for Keyboard
+# Default Controls for Keyboard (You can remap them in the menu)
 
 **F11 / Alt+Enter: Toggle Borderless Fullscreen**
 
