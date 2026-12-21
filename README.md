@@ -5,7 +5,8 @@
 // /    / \  /__/ ___/ ___/ ___/   /   /__  /    /  emulator
 //
 // ----------------------------------------------------------------------------
-// Originally designed by Greg Stanton, ported to GNU/Linux by R.Shaklfrd.
+// Originally designed by Greg Stanton.
+// Ported to GNU/Linux by R.Shaklfrd (nerdistmonk), Gemini and Claude.
 // 
 // This program is free software; you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
