@@ -252,7 +252,7 @@ int main(int argc, char* argv[]) {
 
     LoadBios(g_configDir);
 
-    Audio_Init(31440, targetSampleRate);
+    Audio_Init(targetSampleRate);
     Menu_Init();
     Menu_UpdateAudioFreqLabel(targetSampleRate);
     Menu_UpdateFilterLabel(Video_IsFilterEnabled());
@@ -260,11 +260,9 @@ int main(int argc, char* argv[]) {
     // Synchronize Region GUI and frequency states from CLI flags immediately
     if (forceRegion == 1) {
         prosystem_frequency = 60;
-        Audio_SetSourceFrequency(524 * 60);
         Menu_UpdateRegionLabel(1);
     } else if (forceRegion == 2) {
         prosystem_frequency = 50;
-        Audio_SetSourceFrequency(524 * 50);
         Menu_UpdateRegionLabel(2);
     } else {
         Menu_UpdateRegionLabel(0);
@@ -282,11 +280,9 @@ int main(int argc, char* argv[]) {
             // Re-enforce override if provided via CLI after database_Load/reset
             if (forceRegion == 1) {
                 prosystem_frequency = 60;
-                Audio_SetSourceFrequency(524 * 60);
                 Menu_UpdateRegionLabel(1);
             } else if (forceRegion == 2) {
                 prosystem_frequency = 50;
-                Audio_SetSourceFrequency(524 * 50);
                 Menu_UpdateRegionLabel(2);
             }
         }
@@ -383,12 +379,10 @@ int main(int argc, char* argv[]) {
                         forceRegion = 1;
                         Menu_UpdateRegionLabel(1);
                         prosystem_frequency = 60;
-                        Audio_SetSourceFrequency(524 * 60);
                     } else if (cmd == CMD_EMU_REGION_PAL) {
                         forceRegion = 2;
                         Menu_UpdateRegionLabel(2);
                         prosystem_frequency = 50;
-                        Audio_SetSourceFrequency(524 * 50);
                     } else if (cmd == CMD_EMU_DIFF_LEFT) {
                         leftDiffA = !leftDiffA;
                         Menu_UpdateDiffLeftLabel(leftDiffA);
@@ -469,11 +463,9 @@ int main(int argc, char* argv[]) {
 
                 if (forceRegion == 1) {
                     prosystem_frequency = 60;
-                    Audio_SetSourceFrequency(524 * 60);
                     Menu_UpdateRegionLabel(1);
                 } else if (forceRegion == 2) {
                     prosystem_frequency = 50;
-                    Audio_SetSourceFrequency(524 * 50);
                     Menu_UpdateRegionLabel(2);
                 }
             }
@@ -495,8 +487,12 @@ int main(int argc, char* argv[]) {
             uint64_t now = SDL_GetTicksNS();
             if (now < nextFrameTime) {
                 SDL_DelayNS(nextFrameTime - now);
+            } else if (now - nextFrameTime > 3 * framePeriodNs) {
+                // After a pause or stall, start over instead of racing to catch up
+                nextFrameTime = now;
             }
-            nextFrameTime = SDL_GetTicksNS() + framePeriodNs;
+            // Advance from the deadline, not the wake-up time, so lateness doesn't add up
+            nextFrameTime += framePeriodNs;
         } else if (!prosystem_active) {
             Video_RenderText(50.0f, 110.0f, "Press O or F2 to Load a ROM");
             SDL_Delay(16);

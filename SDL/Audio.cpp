@@ -2,13 +2,17 @@
 #include "Tia.h"
 #include "Pokey.h"
 #include "Cartridge.h"
+#include "ProSystem.h"
 
 #include <SDL3/SDL.h>
-#include <cstring>
 #include <algorithm>
 
+// The queue is held near this many frames; playback speed is nudged by up to 0.5% to do it
+static constexpr int TARGET_QUEUED_FRAMES = 3;
+static constexpr float MAX_SPEED_CORRECTION = 0.005f;
+
 static SDL_AudioStream* g_audioStream = nullptr;
-static int g_sourceFreq = 31440;
+static int g_sourceFreq = 524 * 60;
 static int g_targetFreq = 44100;
 static float g_volume = 1.0f;
 static bool g_isMuted = false;
@@ -46,8 +50,7 @@ static bool RecreateAudioStream() {
     return false;
 }
 
-bool Audio_Init(int rawSourceFreq, int targetFreq) {
-    g_sourceFreq = rawSourceFreq;
+bool Audio_Init(int targetFreq) {
     g_targetFreq = targetFreq;
     return RecreateAudioStream();
 }
@@ -64,17 +67,32 @@ void Audio_Clear() {
     pokey_Clear();
     if (g_audioStream) {
         SDL_ClearAudioStream(g_audioStream);
-        uint8_t silence[AUDIO_SAMPLES_PER_FRAME];
-        std::memset(silence, 0, sizeof(silence));
-        SDL_PutAudioStreamData(g_audioStream, silence, sizeof(silence));
+    }
+}
+
+// Changes the input rate without reopening the device, which would drop the queue
+static void SetSourceFrequency(int sourceFreq) {
+    if (g_sourceFreq == sourceFreq) return;
+
+    SDL_AudioSpec srcSpec;
+    SDL_zero(srcSpec);
+    srcSpec.format = SDL_AUDIO_U8;
+    srcSpec.channels = 1;
+    srcSpec.freq = sourceFreq;
+    if (SDL_SetAudioStreamFormat(g_audioStream, &srcSpec, NULL)) {
+        g_sourceFreq = sourceFreq;
     }
 }
 
 void Audio_ProcessFrame() {
     if (!g_audioStream || g_isMuted) return;
 
-    uint8_t frameAudio[AUDIO_SAMPLES_PER_FRAME];
-    for (int i = 0; i < AUDIO_SAMPLES_PER_FRAME; ++i) {
+    // One frame is 524 samples for NTSC timing and 624 for PAL
+    const int samples = std::min<int>(tia_size, TIA_BUFFER_SIZE);
+    SetSourceFrequency(samples * prosystem_frequency);
+
+    uint8_t frameAudio[TIA_BUFFER_SIZE];
+    for (int i = 0; i < samples; ++i) {
         int16_t mixed = static_cast<int16_t>(tia_buffer[i]);
         if (cartridge_pokey || cartridge_pokey_base) {
             mixed = (mixed + static_cast<int16_t>(pokey_buffer[i])) / 2;
@@ -83,10 +101,26 @@ void Audio_ProcessFrame() {
         frameAudio[i] = static_cast<uint8_t>(std::clamp<int16_t>(mixed, 0, 255));
     }
 
-    if (SDL_GetAudioStreamQueued(g_audioStream) < (AUDIO_SAMPLES_PER_FRAME * 2)) {
-        SDL_PutAudioStreamData(g_audioStream, frameAudio, sizeof(frameAudio));
+    const int target = samples * TARGET_QUEUED_FRAMES;
+    int queued = SDL_GetAudioStreamQueued(g_audioStream);
+
+    if (queued == 0) {
+        // Starting up or recovering from a stall: rebuild the cushion with silence
+        static const uint8_t silence[TIA_BUFFER_SIZE] = {0};
+        for (int i = 0; i < TARGET_QUEUED_FRAMES; ++i) {
+            SDL_PutAudioStreamData(g_audioStream, silence, samples);
+        }
+        queued = target;
+    } else if (queued < samples) {
+        // Too far behind to correct by speed (e.g. a display slower than the game)
+        SDL_PutAudioStreamData(g_audioStream, frameAudio, samples);
+    } else if (queued > target * 3) {
+        return;
     }
-    SDL_PutAudioStreamData(g_audioStream, frameAudio, sizeof(frameAudio));
+
+    const float error = std::clamp(static_cast<float>(queued - target) / static_cast<float>(target), -1.0f, 1.0f);
+    SDL_SetAudioStreamFrequencyRatio(g_audioStream, 1.0f + error * MAX_SPEED_CORRECTION);
+    SDL_PutAudioStreamData(g_audioStream, frameAudio, samples);
 }
 
 void Audio_SetVolume(float volume) {
@@ -119,11 +153,4 @@ void Audio_SetTargetFrequency(int targetFreq) {
 
 int Audio_GetTargetFrequency() {
     return g_targetFreq;
-}
-
-void Audio_SetSourceFrequency(int srcFreq) {
-    if (g_sourceFreq != srcFreq) {
-        g_sourceFreq = srcFreq;
-        RecreateAudioStream();
-    }
 }
