@@ -23,7 +23,7 @@
 - The menu says "Reset (R)" but the R key does nothing.
 - `maria_StoreLineRAM` can loop forever (`Core/Maria.cpp`). Only triggered with contrived memory, not seen in any game.
 
-### Fixed on `dev`, waiting for the user's ears
+### On `dev`, waiting for the user's ears (move to `completed.md` once confirmed)
 - Audio now takes the whole frame (524 samples NTSC, 624 PAL) instead of always 524, and nudges playback speed instead of repeating frames.
 - Frame pacing counts from the previous deadline, so lateness no longer accumulates.
 - Measured with a simulated 60 Hz display over 15 s: PAL repeated frames 158 to 2, NTSC 10 to 3; frame rate 59.6 to 60.0.
