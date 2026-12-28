@@ -27,7 +27,7 @@ struct PendingRom {
 
 static PendingRom g_pendingRom;
 
-static void SDLCALL OpenRomCallback(void* userdata, const char* const* filelist, int filter) {
+static void SDLCALL OpenRomCallback(void*, const char* const* filelist, int) {
     if (filelist && *filelist) {
         g_pendingRom.path = *filelist;
         g_pendingRom.pending = true;
@@ -48,7 +48,8 @@ void LoadConfigHistory() {
     std::string line;
     g_recentRoms.clear();
     while (std::getline(infile, line)) {
-        if (!line.empty() && fs::exists(line)) {
+        std::error_code ec;
+        if (!line.empty() && fs::exists(fs::path(line), ec)) {
             g_recentRoms.push_back(line);
             if (g_recentRoms.size() >= MAX_RECENT_ROMS) break;
         }

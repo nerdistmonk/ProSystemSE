@@ -35,12 +35,8 @@
 - Older sweep items (`$HOME`, `XDG_CONFIG_HOME`, `-s` validation, file dialog race, save state during BIOS boot, unimplemented hardware) are in `todo.txt` and were not re-checked.
 
 ### Warnings and analyzer
-- 30 warnings at -O0, 55 at -O2 with the required flags:
-  - 22 `-Wmissing-field-initializers` (`Core/Archive.cpp`)
-  - 4 `-Wunused-parameter` (`SDL/Main.cpp`, `SDL/xbrz.cpp`)
-  - 1 `-Wunused-function` (`Core/Database.cpp`), 1 `-Wunused-variable` (`Core/ProSystem.cpp`)
-  - 2 analyzer leak reports at -O0, 27 at -O2. They appear to be exception-path false alarms (every normal path closes the file; LeakSanitizer found nothing).
-- Extra flags add 39 `-Wconversion` and 20 `-Wold-style-cast`; no format or null-dereference warnings.
+- Zero warnings at -O0 and -O2 with the required flags. Keep it that way.
+- The extra flags (`-Wconversion`, `-Wold-style-cast`) still report and have not been recounted.
 
 ## How to work on it
 

@@ -2,16 +2,12 @@
 // Database.cpp
 // ----------------------------------------------------------------------------
 #include "Database.h"
+#include "File.h"
 #include <algorithm>
 #include <cctype>
 
 bool database_enabled = true;
 std::string database_filename;
-
-static std::string database_GetValue(std::string entry) {
-  int index = entry.rfind('=');
-  return entry.substr(index + 1);
-}
 
 // ----------------------------------------------------------------------------
 // Initialize
@@ -26,7 +22,7 @@ void database_Initialize( ) {
 bool database_Load(std::string digest) {   
     if (!database_enabled) return false;  
 
-    FILE* file = fopen(database_filename.c_str(), "r");   
+    FilePtr file(fopen(database_filename.c_str(), "r"));
     if (file == NULL) {   
         return false;   
     }   
@@ -35,14 +31,14 @@ bool database_Load(std::string digest) {
     std::transform(targetDigest.begin(), targetDigest.end(), targetDigest.begin(), ::tolower);   
 
     char buffer[256];   
-    while (fgets(buffer, sizeof(buffer), file) != NULL) {   
+    while (fgets(buffer, sizeof(buffer), file.get()) != NULL) {   
         std::string line = buffer;   
         if (line.length() >= 33 && line[0] == '[') {   
             std::string lineDigest = line.substr(1, 32);   
             std::transform(lineDigest.begin(), lineDigest.end(), lineDigest.begin(), ::tolower);   
 
             if (lineDigest == targetDigest) {   
-                while (fgets(buffer, sizeof(buffer), file) != NULL) {   
+                while (fgets(buffer, sizeof(buffer), file.get()) != NULL) {   
                     std::string prop = common_Trim(common_Remove(common_Remove(buffer, '\n'), '\r'));   
                     if (prop.empty() || prop[0] == '[') {   
                         break; // End of this ROM's section  
@@ -72,12 +68,10 @@ bool database_Load(std::string digest) {
                         else if (key == "swapbuttons") cartridge_swapbuttons = common_ParseBool(val);  
                     }   
                 }   
-                fclose(file);   
                 cartridge_UpdatePokeyBase();  
                 return true;   
             }   
         }   
     }   
-    fclose(file);   
     return false;   
 }

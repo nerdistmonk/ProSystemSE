@@ -30,6 +30,7 @@
 #include "Archive.h"
 #include "Bios.h"
 #include "Common.h"
+#include "File.h"
 #include <cstring>
 
 std::string cartridge_title;
@@ -494,38 +495,31 @@ bool cartridge_Load(std::string filename) {
         return false;
     }
 
-    byte* data = NULL;
+    std::unique_ptr<byte[]> data;
     uint size = archive_GetUncompressedFileSize(filename);
     if (size == 0) {
-        FILE* file = fopen(filename.c_str(), "rb");
+        FilePtr file(fopen(filename.c_str(), "rb"));
         if (file == NULL) {
             return false;
         }
 
-        if (fseek(file, 0, SEEK_END)) {
-            fclose(file);
+        if (fseek(file.get(), 0, SEEK_END)) {
             return false;
         }
         // A directory reports an enormous length, so this rejects those as well
-        long length = ftell(file);
-        if (length <= 0 || length > static_cast<long>(CARTRIDGE_MAX_FILE_SIZE) || fseek(file, 0, SEEK_SET)) {
-            fclose(file);
+        long length = ftell(file.get());
+        if (length <= 0 || length > static_cast<long>(CARTRIDGE_MAX_FILE_SIZE) || fseek(file.get(), 0, SEEK_SET)) {
             return false;
         }
         size = static_cast<uint>(length);
 
-        data = new byte[size];
-        if (fread(data, 1, size, file) != size) {
-            fclose(file);
-            delete[] data;
+        data.reset(new byte[size]);
+        if (fread(data.get(), 1, size, file.get()) != size) {
             return false;
         }
 
-        fclose(file);
-
         // A zip too damaged to open must not be run as a raw ROM
-        if (size >= 4 && memcmp(data, "PK\x03\x04", 4) == 0) {
-            delete[] data;
+        if (size >= 4 && memcmp(data.get(), "PK\x03\x04", 4) == 0) {
             return false;
         }
     }
@@ -533,19 +527,14 @@ bool cartridge_Load(std::string filename) {
         if (size > CARTRIDGE_MAX_FILE_SIZE) {
             return false;
         }
-        data = new byte[size];
-        if (!archive_Uncompress(filename, data, size)) {
-            delete[] data;
+        data.reset(new byte[size]);
+        if (!archive_Uncompress(filename, data.get(), size)) {
             return false;
         }
     }
 
-    if (!cartridge_Load(data, size)) {
-        delete[] data;
+    if (!cartridge_Load(data.get(), size)) {
         return false;
-    }
-    if (data != NULL) {
-        delete[] data;
     }
 
     cartridge_filename = filename;

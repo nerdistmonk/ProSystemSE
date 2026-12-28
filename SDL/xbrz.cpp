@@ -47,7 +47,7 @@ inline uint32_t alphaBlend2(uint32_t pix1, uint32_t pix2) {
 }
 
 // 2x kernel corner blend
-void scalePixel2x(const uint32_t* s, uint32_t* out, int outPitch, ColorFormat colFmt, const ScalerCfg& cfg) {
+void scalePixel2x(const uint32_t* s, uint32_t* out, int outPitch, ColorFormat /*colFmt*/, const ScalerCfg& /*cfg*/) {
     /* 
        Source 3x3 context around center pixel 'E':
        A B C

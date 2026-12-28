@@ -21,7 +21,7 @@ uint archive_GetUncompressedFileSize(std::string filename) {
         return 0;
     }
 
-    unz_file_info_s zipInfo = {0};
+    unz_file_info_s zipInfo = {};
     char buffer[_MAX_PATH] = {0};
     result = unzGetCurrentFileInfo(file, &zipInfo, buffer, _MAX_PATH, NULL, 0, NULL, 0);
     if (result != UNZ_OK) {
@@ -79,7 +79,7 @@ bool archive_Compress(std::string zipFilename, std::string filename, const byte*
         return false;
     }
 
-    zip_fileinfo fileInfo = {0};
+    zip_fileinfo fileInfo = {};
     fileInfo.dosDate = 1;
 
     int result = zipOpenNewFileInZip(file, filename.c_str(), &fileInfo, NULL, 0, NULL, 0, NULL, Z_DEFLATED, Z_BEST_COMPRESSION);

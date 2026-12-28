@@ -1,4 +1,5 @@
 #include "Bios.h"
+#include "File.h"
 
 bool bios_enabled = false;
 // Set when the BIOS rejects the cartridge (unsigned ROM) and we boot without it.
@@ -18,30 +19,25 @@ bool bios_Load(std::string filename) {
 
     bios_size = archive_GetUncompressedFileSize(filename);
     if (bios_size == 0) {
-        FILE* file = fopen(filename.c_str(), "rb");
+        FilePtr file(fopen(filename.c_str(), "rb"));
         if (file == NULL) {
             return false;
         }
 
-        if (fseek(file, 0, SEEK_END)) {
-            fclose(file);
+        if (fseek(file.get(), 0, SEEK_END)) {
             return false;
         }
 
-        bios_size = ftell(file);
-        if (fseek(file, 0, SEEK_SET)) {
-            fclose(file);
+        bios_size = ftell(file.get());
+        if (fseek(file.get(), 0, SEEK_SET)) {
             return false;
         }
 
         bios_data = new byte[bios_size];
-        if (fread(bios_data, 1, bios_size, file) != bios_size && ferror(file)) {
-            fclose(file);
+        if (fread(bios_data, 1, bios_size, file.get()) != bios_size && ferror(file.get())) {
             bios_Release();
             return false;
         }
-
-        fclose(file);
     } else {
         bios_data = new byte[bios_size];
         if (!archive_Uncompress(filename, bios_data, bios_size)) {

@@ -2,6 +2,7 @@
 // ProSystem.cpp
 // ----------------------------------------------------------------------------
 #include "ProSystem.h"
+#include "File.h"
 #define PRO_SYSTEM_STATE_HEADER "PRO-SYSTEM STATE"
 // Header + CPU + 16K RAM + Souper registers + 32K Souper EXRAM
 #define PRO_SYSTEM_STATE_MAX_SIZE 49218
@@ -219,32 +220,27 @@ bool prosystem_Load(const std::string filename) {
     byte buffer[PRO_SYSTEM_STATE_MAX_SIZE] = {0};  
     uint size = archive_GetUncompressedFileSize(filename);  
     if (size == 0) {  
-        FILE* file = fopen(filename.c_str(), "rb");  
+        FilePtr file(fopen(filename.c_str(), "rb"));
         if (file == NULL) {  
             return false;  
         }  
 
-        if (fseek(file, 0, SEEK_END)) {  
-            fclose(file);  
+        if (fseek(file.get(), 0, SEEK_END)) {  
             return false;  
         }  
 
-        size = ftell(file);  
-        if (fseek(file, 0, SEEK_SET)) {  
-            fclose(file);  
+        size = ftell(file.get());
+        if (fseek(file.get(), 0, SEEK_SET)) {  
             return false;  
         }  
 
         if (size != 16445 && size != 32829 && size != PRO_SYSTEM_STATE_MAX_SIZE) {  
-            fclose(file);  
             return false;  
         }  
 
-        if (fread(buffer, 1, size, file) != size && ferror(file)) {  
-            fclose(file);  
+        if (fread(buffer, 1, size, file.get()) != size && ferror(file.get())) {  
             return false;  
         }  
-        fclose(file);  
     }   
     else if (size == 16445 || size == 32829 || size == PRO_SYSTEM_STATE_MAX_SIZE) {  
         if (!archive_Uncompress(filename, buffer, size)) {  
@@ -263,7 +259,7 @@ bool prosystem_Load(const std::string filename) {
         }  
     }  
     offset += 16;  
-    byte version = buffer[offset++];  
+    offset++; // format version, not needed yet
 
     offset += 4;  
 

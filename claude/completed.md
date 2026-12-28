@@ -23,6 +23,11 @@
 - The Open dialog now lists `.zip` files.
 - Confirmed by the user.
 
+## Warning cleanup (on dev)
+- Zero warnings at -O0 and -O2 with the required flags (was 30 and 55).
+- Files and temporary ROM data now close and free themselves (`Core/File.h`).
+- All `.a78` games, raw and zipped, gave identical output before and after, save/load included. Fuzzed loaders ran clean with leak detection.
+
 ## First sanitizer and analyzer sweep
 - All 176 `.a78` games ran under ASan/UBSan with no BIOS and with the U and E BIOSes, save/load included, with no errors.
 - Remaining findings are listed in `plan.md`.
