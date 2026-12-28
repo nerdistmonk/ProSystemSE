@@ -142,6 +142,40 @@ void Menu_UpdateVolumeLabels(bool muted, int volume) {
     }
 }
 
+// "Ms Pac-Man (NTSC) [!]" becomes "Ms Pac-Man"
+static std::string WithoutTags(const std::string& name) {
+    std::string out;
+    int depth = 0;
+    for (char c : name) {
+        if (c == '(' || c == '[') {
+            ++depth;
+        } else if ((c == ')' || c == ']') && depth > 0) {
+            --depth;
+        } else if (depth == 0 && !(c == ' ' && (out.empty() || out.back() == ' '))) {
+            out += c;
+        }
+    }
+    while (!out.empty() && out.back() == ' ') out.pop_back();
+    return out.empty() ? name : out;
+}
+
+// Recent games sit between the save slot entry and Exit
+void Menu_UpdateRecent(const std::vector<std::string>& names) {
+    if (g_menus.empty()) return;
+
+    auto& items = g_menus[0].items;
+    items.erase(items.begin() + 5, items.end() - 1);
+    for (size_t i = 0; i < names.size() && i <= CMD_FILE_RECENT_LAST - CMD_FILE_RECENT; ++i) {
+        std::string name = WithoutTags(names[i]);
+        // Keep the tags when they're the only thing telling two games apart
+        auto sameShortName = [&](const std::string& other) { return WithoutTags(other) == name; };
+        if (std::count_if(names.begin(), names.end(), sameShortName) > 1) name = names[i];
+        // Long names are cut so the drop-down stays on screen
+        std::string label = std::to_string(i + 1) + ". " + name.substr(0, 34);
+        items.insert(items.end() - 1, { label, static_cast<MenuCommand>(CMD_FILE_RECENT + i) });
+    }
+}
+
 void Menu_UpdateSaveSlotLabel(int slot) {
     g_saveSlot = slot;
 }

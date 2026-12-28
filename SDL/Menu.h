@@ -15,6 +15,9 @@ enum MenuCommand {
     CMD_FILE_LOAD,
     CMD_FILE_SLOT,
     CMD_FILE_EXIT,
+    // One command per recent game, counting up from here
+    CMD_FILE_RECENT,
+    CMD_FILE_RECENT_LAST = CMD_FILE_RECENT + 4,
 
     CMD_EMU_RESET,
     CMD_EMU_PAUSE,
@@ -64,6 +67,7 @@ MenuCommand Menu_HandleClick(float mouseX, float mouseY, bool isFullscreen, int 
 void Menu_UpdateRegionLabel(int mode);
 void Menu_UpdateAudioFreqLabel(int rate);
 void Menu_UpdateVolumeLabels(bool muted, int volume);
+void Menu_UpdateRecent(const std::vector<std::string>& names);
 void Menu_UpdateSaveSlotLabel(int slot);
 void Menu_UpdateAspectLabel(bool preserved);
 void Menu_UpdateFilterLabel(bool enabled);

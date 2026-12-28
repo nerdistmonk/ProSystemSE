@@ -60,10 +60,14 @@ void LoadConfigHistory() {
     }
 }
 
-void SaveConfigHistory(const std::string& newPath) {
-    if (newPath.empty()) return;
+void SaveConfigHistory(const std::string& romPath) {
+    if (romPath.empty()) return;
 
-    fs::path p(newPath);
+    // Stored in full so the entry still works when launched from another folder
+    std::error_code ec;
+    const fs::path p = fs::absolute(romPath, ec);
+    const std::string newPath = ec ? romPath : p.string();
+
     if (fs::exists(p)) {
         g_lastRomDir = p.parent_path().string();
         std::ofstream dirFile(g_configDir + "/lastdir.txt");
@@ -301,6 +305,13 @@ int main(int argc, char* argv[]) {
     Menu_UpdateFilterLabel(Video_IsFilterEnabled());
     Menu_UpdateAspectLabel(Video_IsAspectPreserved());
 
+    auto UpdateRecentMenu = []() {
+        std::vector<std::string> names;
+        for (const auto& path : g_recentRoms) names.push_back(fs::path(path).stem().string());
+        Menu_UpdateRecent(names);
+    };
+    UpdateRecentMenu();
+
     auto ToggleFullscreen = []() {
         Video_ToggleFullscreen();
         g_settings.fullscreen = Video_IsFullscreen();
@@ -360,6 +371,7 @@ int main(int argc, char* argv[]) {
         if (LoadRomAndApplyDatabase(currentRomPath)) {
             Audio_Clear();
             SaveConfigHistory(currentRomPath);
+            UpdateRecentMenu();
         } else {
             ReportLoadFailure(currentRomPath);
         }
@@ -463,6 +475,9 @@ int main(int argc, char* argv[]) {
                     } else if (cmd == CMD_FILE_SLOT) {
                         saveSlot = (saveSlot % 9) + 1;
                         Menu_UpdateSaveSlotLabel(saveSlot);
+                    } else if (cmd >= CMD_FILE_RECENT && cmd < CMD_FILE_RECENT + static_cast<int>(g_recentRoms.size())) {
+                        g_pendingRom.path = g_recentRoms[static_cast<size_t>(cmd - CMD_FILE_RECENT)];
+                        g_pendingRom.pending = true;
                     } else if (cmd == CMD_FILE_EXIT) {
                         running = false;
                     } else if (cmd == CMD_EMU_RESET && prosystem_active) {
@@ -555,6 +570,7 @@ int main(int argc, char* argv[]) {
                 Audio_Clear();
                 currentRomPath = g_pendingRom.path;
                 SaveConfigHistory(currentRomPath);
+                UpdateRecentMenu();
                 failedUntil = 0;
             } else {
                 ReportLoadFailure(g_pendingRom.path);

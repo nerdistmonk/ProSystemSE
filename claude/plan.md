@@ -29,6 +29,7 @@
 
 ### On `dev`, waiting for the user to test (move to `completed.md` once confirmed)
 - A file that can't be loaded now leaves the running game alone and shows a message for 4 seconds.
+- The File menu lists the five most recent games.
 
 ### Also
 - Older sweep items (`$HOME`, `XDG_CONFIG_HOME`, `-s` validation, file dialog race, save state during BIOS boot, unimplemented hardware) are in `todo.txt` and were not re-checked.
