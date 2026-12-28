@@ -1,6 +1,4 @@
 **Robustness issues from the sweep**
-- `XDG_CONFIG_HOME` is ignored.
-- `-s` with an invalid sample rate gives silent audio.
 - The file-dialog callback has a possible data race.
 - A save state taken during BIOS boot loads inconsistently.
 

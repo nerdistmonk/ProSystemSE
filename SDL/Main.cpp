@@ -110,6 +110,10 @@ struct Settings {
 
 static Settings g_settings;
 
+static bool IsSupportedRate(int rate) {
+    return rate == 11025 || rate == 22050 || rate == 44100 || rate == 48000;
+}
+
 void LoadIniSettings() {
     std::ifstream ini(g_configDir + "/prosystem.ini");
     if (!ini.is_open()) return;
@@ -138,7 +142,7 @@ void LoadIniSettings() {
             g_settings.region = (val == "ntsc") ? REGION_NTSC : (val == "pal") ? REGION_PAL : REGION_AUTO;
         } else if (key == "samplerate") {
             int rate = std::atoi(val.c_str());
-            if (rate == 11025 || rate == 22050 || rate == 44100 || rate == 48000) g_settings.sampleRate = rate;
+            if (IsSupportedRate(rate)) g_settings.sampleRate = rate;
         } else if (key == "volume") {
             g_settings.volume = std::clamp(std::atoi(val.c_str()), 0, 100);
         } else if (key == "mute") {
@@ -243,7 +247,13 @@ int main(int argc, char* argv[]) {
             cliXbrzSet = true;
             cliXbrzVal = false;
         } else if ((arg == "-s" || arg == "--samplerate") && i + 1 < argc) {
-            targetSampleRate = std::atoi(argv[++i]);
+            const char* value = argv[++i];
+            int rate = std::atoi(value);
+            if (IsSupportedRate(rate)) {
+                targetSampleRate = rate;
+            } else {
+                std::cerr << "Warning: Unsupported sample rate '" << value << "'. Use 11025, 22050, 44100 or 48000.\n";
+            }
         } else if ((arg == "-r" || arg == "--region") && i + 1 < argc) {
             std::string reg = argv[++i];
             for (auto& c : reg) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
