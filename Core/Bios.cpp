@@ -44,7 +44,10 @@ bool bios_Load(std::string filename) {
         fclose(file);
     } else {
         bios_data = new byte[bios_size];
-        archive_Uncompress(filename, bios_data, bios_size);
+        if (!archive_Uncompress(filename, bios_data, bios_size)) {
+            bios_Release();
+            return false;
+        }
     }
 
     bios_filename = filename;

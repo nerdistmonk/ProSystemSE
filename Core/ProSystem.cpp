@@ -247,7 +247,9 @@ bool prosystem_Load(const std::string filename) {
         fclose(file);  
     }   
     else if (size == 16445 || size == 32829 || size == PRO_SYSTEM_STATE_MAX_SIZE) {  
-        archive_Uncompress(filename, buffer, size);  
+        if (!archive_Uncompress(filename, buffer, size)) {  
+            return false;  
+        }  
     }  
     else {  
         return false;  

@@ -30,6 +30,7 @@
 #include "Archive.h"
 #include "Bios.h"
 #include "Common.h"
+#include <cstring>
 
 std::string cartridge_title;
 std::string cartridge_description;
@@ -81,6 +82,8 @@ static byte* cartridge_buffer = NULL;
 static uint cartridge_size = 0;
 // Largest ROM window any mapper reads (Souper: 32 banks of 16K)
 static const uint CARTRIDGE_MAX_MAPPED_SIZE = 32 * 16384;
+// The bank number is a byte, so nothing past 256 banks (plus the header) is reachable
+static const uint CARTRIDGE_MAX_FILE_SIZE = 256 * 16384 + 128;
 
 // ----------------------------------------------------------------------------
 // HasHeader
@@ -471,7 +474,11 @@ static bool cartridge_Load(const byte* data, uint size) {
     }
 
     // Zero-padded so bank mappings of a short ROM never read past the buffer
-    uint bufferSize = (cartridge_size > CARTRIDGE_MAX_MAPPED_SIZE) ? cartridge_size : CARTRIDGE_MAX_MAPPED_SIZE;
+    // and whole 16K banks so a partial last bank is padded too
+    uint bufferSize = (cartridge_size + 16383) / 16384 * 16384;
+    if (bufferSize < CARTRIDGE_MAX_MAPPED_SIZE) {
+        bufferSize = CARTRIDGE_MAX_MAPPED_SIZE;
+    }
     cartridge_buffer = new byte[bufferSize]();
     for (uint index = 0; index < cartridge_size; index++) {
         cartridge_buffer[index] = data[index + offset];
@@ -504,25 +511,38 @@ bool cartridge_Load(std::string filename) {
             fclose(file);
             return false;
         }
-        size = ftell(file);
-        if (fseek(file, 0, SEEK_SET)) {
+        // A directory reports an enormous length, so this rejects those as well
+        long length = ftell(file);
+        if (length <= 0 || length > static_cast<long>(CARTRIDGE_MAX_FILE_SIZE) || fseek(file, 0, SEEK_SET)) {
             fclose(file);
             return false;
         }
+        size = static_cast<uint>(length);
 
         data = new byte[size];
-        if (fread(data, 1, size, file) != size && ferror(file)) {
+        if (fread(data, 1, size, file) != size) {
             fclose(file);
-            cartridge_Release();
             delete[] data;
             return false;
         }
 
         fclose(file);
+
+        // A zip too damaged to open must not be run as a raw ROM
+        if (size >= 4 && memcmp(data, "PK\x03\x04", 4) == 0) {
+            delete[] data;
+            return false;
+        }
     }
     else {
+        if (size > CARTRIDGE_MAX_FILE_SIZE) {
+            return false;
+        }
         data = new byte[size];
-        archive_Uncompress(filename, data, size);
+        if (!archive_Uncompress(filename, data, size)) {
+            delete[] data;
+            return false;
+        }
     }
 
     if (!cartridge_Load(data, size)) {

@@ -63,9 +63,10 @@ bool archive_Uncompress(std::string filename, byte* data, uint size) {
         return false;
     }
 
-    unzCloseCurrentFile(file);
+    // minizip only reports a CRC mismatch when the entry is closed
+    result = unzCloseCurrentFile(file);
     unzClose(file);
-    return true;
+    return result == UNZ_OK;
 }
 
 bool archive_Compress(std::string zipFilename, std::string filename, const byte* data, uint size) {
