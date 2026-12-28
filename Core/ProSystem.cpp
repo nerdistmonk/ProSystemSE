@@ -6,6 +6,8 @@
 #define PRO_SYSTEM_STATE_HEADER "PRO-SYSTEM STATE"
 // Header + CPU + 16K RAM + Souper registers + 32K Souper EXRAM
 #define PRO_SYSTEM_STATE_MAX_SIZE 49218
+// Room for the sound chips' state after the largest layout above
+#define PRO_SYSTEM_STATE_BUFFER_SIZE (PRO_SYSTEM_STATE_MAX_SIZE + 256)
 
 bool prosystem_active = false;
 bool prosystem_paused = false;
@@ -135,7 +137,7 @@ bool prosystem_Save(std::string filename, bool compress) {
         return false;  
     }  
 
-    byte buffer[PRO_SYSTEM_STATE_MAX_SIZE] = {0};  
+    byte buffer[PRO_SYSTEM_STATE_BUFFER_SIZE] = {0};  
     uint size = 0;  
 
     uint index;  
@@ -187,6 +189,11 @@ bool prosystem_Save(std::string filename, bool compress) {
         size += MEMORY_SOUPER_EXRAM_SIZE;  
     }  
 
+    StateWriter sound = { buffer + size, 0 };
+    tia_SaveState(sound);
+    pokey_SaveState(sound);
+    size += sound.size;
+
     if (!compress) {  
         FILE* file = fopen(filename.c_str(), "wb");  
         if (file == NULL) {  
@@ -217,7 +224,19 @@ bool prosystem_Load(const std::string filename) {
         return false;  
     }  
 
-    byte buffer[PRO_SYSTEM_STATE_MAX_SIZE] = {0};  
+    byte buffer[PRO_SYSTEM_STATE_BUFFER_SIZE] = {0};  
+    // Newer saves end with the sound chips' state; older ones don't have it
+    StateWriter count = { NULL, 0 };
+    tia_SaveState(count);
+    pokey_SaveState(count);
+    const uint soundSize = count.size;
+    auto isBaseSize = [](uint value) {
+        return value == 16445 || value == 32829 || value == PRO_SYSTEM_STATE_MAX_SIZE;
+    };
+    auto isStateSize = [&](uint value) {
+        return isBaseSize(value) || (value > soundSize && isBaseSize(value - soundSize));
+    };
+
     uint size = archive_GetUncompressedFileSize(filename);  
     if (size == 0) {  
         FilePtr file(fopen(filename.c_str(), "rb"));
@@ -234,7 +253,7 @@ bool prosystem_Load(const std::string filename) {
             return false;  
         }  
 
-        if (size != 16445 && size != 32829 && size != PRO_SYSTEM_STATE_MAX_SIZE) {  
+        if (!isStateSize(size)) {  
             return false;  
         }  
 
@@ -242,7 +261,7 @@ bool prosystem_Load(const std::string filename) {
             return false;  
         }  
     }   
-    else if (size == 16445 || size == 32829 || size == PRO_SYSTEM_STATE_MAX_SIZE) {  
+    else if (isStateSize(size)) {  
         if (!archive_Uncompress(filename, buffer, size)) {  
             return false;  
         }  
@@ -273,10 +292,12 @@ bool prosystem_Load(const std::string filename) {
     }  
     // Validate everything before touching the running system, so a wrong or
     // corrupt state file doesn't reset the game.
-    if (cartridge_type == CARTRIDGE_TYPE_SUPERCART_RAM && size != 32829) {
+    const bool hasSound = !isBaseSize(size);
+    const uint baseSize = hasSound ? size - soundSize : size;
+    if (cartridge_type == CARTRIDGE_TYPE_SUPERCART_RAM && baseSize != 32829) {
         return false;
     }
-    if (cartridge_type == CARTRIDGE_TYPE_SOUPER && size != PRO_SYSTEM_STATE_MAX_SIZE) {
+    if (cartridge_type == CARTRIDGE_TYPE_SOUPER && baseSize != PRO_SYSTEM_STATE_MAX_SIZE) {
         return false;
     }
 
@@ -317,6 +338,12 @@ bool prosystem_Load(const std::string filename) {
         }  
         offset += MEMORY_SOUPER_EXRAM_SIZE;  
     }  
+
+    if (hasSound) {
+        StateReader sound = { buffer + baseSize };
+        tia_LoadState(sound);
+        pokey_LoadState(sound);
+    }
 
     return true;  
 }

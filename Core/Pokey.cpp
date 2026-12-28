@@ -417,6 +417,50 @@ void pokey_Process(uint length) {
 }
 
 // ----------------------------------------------------------------------------
+// State (register and counter contents, for save states)
+// ----------------------------------------------------------------------------
+template <typename Field> static void pokey_State(Field& field) {
+  field(pokey_audf);
+  field(pokey_audc);
+  field(pokey_audctl);
+  field(pokey_output);
+  field(pokey_outVol);
+  field(pokey_filterSample);
+  field(pokey_poly17Size);
+  field(pokey_polyAdjust);
+  field(pokey_poly04Cntr);
+  field(pokey_poly05Cntr);
+  field(pokey_poly17Cntr);
+  field(pokey_divideMax);
+  field(pokey_divideCount);
+  field(pokey_sampleCount);
+  field(pokey_baseMultiplier);
+}
+
+void pokey_SaveState(StateWriter& writer) {
+  pokey_State(writer);
+}
+
+void pokey_LoadState(StateReader& reader) {
+  pokey_State(reader);
+  // Keep a damaged file from indexing outside the noise tables or stalling pokey_Process
+  if(pokey_poly17Size != POKEY_POLY9_SIZE) {
+    pokey_poly17Size = POKEY_POLY17_SIZE;
+  }
+  pokey_poly04Cntr %= POKEY_POLY4_SIZE;
+  pokey_poly05Cntr %= POKEY_POLY5_SIZE;
+  pokey_poly17Cntr %= pokey_poly17Size;
+  for(int channel = POKEY_CHANNEL1; channel <= POKEY_CHANNEL4; channel++) {
+    if(pokey_divideMax[channel] == 0) {
+      pokey_divideMax[channel] = 0x7fffffff;
+    }
+  }
+  if(pokey_sampleCount > 2 * (uint64_t)pokey_sampleMax) {
+    pokey_sampleCount = 0;
+  }
+}
+
+// ----------------------------------------------------------------------------
 // Clear
 // ----------------------------------------------------------------------------
 void pokey_Clear( ) {

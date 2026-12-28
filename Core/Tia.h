@@ -41,6 +41,7 @@
 #ifndef TIA_H
 #define TIA_H
 #define TIA_BUFFER_SIZE 624
+#include "State.h"
 
 #include "Equates.h"
 
@@ -52,6 +53,8 @@ extern void tia_Reset( );
 extern void tia_SetRegister(word address, byte data);
 extern void tia_Clear( );
 extern void tia_Process(uint length);
+extern void tia_SaveState(StateWriter& writer);
+extern void tia_LoadState(StateReader& reader);
 extern byte tia_buffer[TIA_BUFFER_SIZE];
 extern uint tia_size;
 

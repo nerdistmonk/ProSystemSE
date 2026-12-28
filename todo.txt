@@ -1,12 +1,3 @@
-**Emulation features not implemented**
-- YM2151, which may only matter if 1942 sounds incomplete.
-- POKEY timers and IRQ.
-- v4 header parsing would change nothing for it.
-- BupChip/CDF.
-- Banksets.
-- A 2600-mode fallback.
-- libretro's BIOS-aware save states.
-
 **Untested**
 - Audio was only hashed, never listened to, apart from your 1942 report.
 - Real gamepad hardware and PAL timing.

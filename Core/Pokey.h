@@ -41,6 +41,7 @@
 #ifndef POKEY_H
 #define POKEY_H
 #define POKEY_BUFFER_SIZE 624
+#include "State.h"
 #define POKEY_AUDF1 0x4000
 #define POKEY_AUDC1 0x4001
 #define POKEY_AUDF2 0x4002
@@ -58,6 +59,8 @@ typedef unsigned int uint;
 extern void pokey_Reset( );
 extern void pokey_SetRegister(word address, byte value);
 extern void pokey_Process(uint length);
+extern void pokey_SaveState(StateWriter& writer);
+extern void pokey_LoadState(StateReader& reader);
 extern void pokey_Clear( );
 extern byte pokey_buffer[POKEY_BUFFER_SIZE];
 extern uint pokey_size;

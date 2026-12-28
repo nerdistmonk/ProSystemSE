@@ -116,6 +116,35 @@ void tia_Reset( ) {
 }
 
 // ----------------------------------------------------------------------------
+// State (register and counter contents, for save states)
+// ----------------------------------------------------------------------------
+template <typename Field> static void tia_State(Field& field) {
+  field(tia_volume);
+  field(tia_counterMax);
+  field(tia_counter);
+  field(tia_audc);
+  field(tia_audf);
+  field(tia_audv);
+  field(tia_poly4Cntr);
+  field(tia_poly5Cntr);
+  field(tia_poly9Cntr);
+}
+
+void tia_SaveState(StateWriter& writer) {
+  tia_State(writer);
+}
+
+void tia_LoadState(StateReader& reader) {
+  tia_State(reader);
+  // These index the noise tables, so a damaged file mustn't put them out of range
+  for(int index = 0; index < 2; index++) {
+    tia_poly4Cntr[index] %= TIA_POLY4_SIZE;
+    tia_poly5Cntr[index] %= TIA_POLY5_SIZE;
+    tia_poly9Cntr[index] %= TIA_POLY9_SIZE;
+  }
+}
+
+// ----------------------------------------------------------------------------
 // Clear
 // ----------------------------------------------------------------------------
 void tia_Clear( ) {

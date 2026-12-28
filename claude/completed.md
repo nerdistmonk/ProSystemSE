@@ -33,6 +33,10 @@
 - A headerless ROM not in the database no longer inherits the previous game's type, POKEY, controllers or region.
 - All `.a78` games gave identical output before and after.
 
+## Save states keep the sound (on dev)
+- States now include the TIA and POKEY settings. In a test across all games, sound differed after loading in 130 of 133 games with sound playing; now 4.
+- Older saves still load. Older builds can't load new saves.
+
 ## First sanitizer and analyzer sweep
 - All 176 `.a78` games ran under ASan/UBSan with no BIOS and with the U and E BIOSes, save/load included, with no errors.
 - Remaining findings are listed in `plan.md`.
