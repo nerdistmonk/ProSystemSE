@@ -16,6 +16,13 @@
 - Forced PAL with the NTSC BIOS: the BIOS refuses, so the game boots without the Atari screen.
 - Confirmed by the user.
 
+## Save slots, controls screen and settings (`19b03a6`, `df3fe10`, `00a83bd`, on dev)
+- Save states are per game, in `~/.config/prosystem/saves/`, named after the ROM file. All games used to share `slot_N.sav` in the launch folder; those old files still load if a game has no new save.
+- Controls > Configure is one screen with Player 1, Player 2 and Hotkeys tabs, each with keyboard and gamepad columns. It replaces the four step-through prompts. Assigning a key or button already in use moves it. R now restarts the game.
+- Region, aspect, fullscreen, xBRZ, sample rate, volume and mute are remembered in `prosystem.ini`. Command-line flags apply to one run only. Save slot and difficulty switches are not remembered.
+- The Open dialog now lists `.zip` files.
+- Confirmed by the user.
+
 ## First sanitizer and analyzer sweep
 - All 176 `.a78` games ran under ASan/UBSan with no BIOS and with the U and E BIOSes, save/load included, with no errors.
 - Remaining findings are listed in `plan.md`.

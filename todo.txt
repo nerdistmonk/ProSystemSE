@@ -3,7 +3,7 @@
 - Decide whether the exe-dir `ProSystem.dat` should win over a stale one in `~/.config`.
 
 **Robustness issues from the sweep**
-- A failed ROM open closes the running game with no message. Non-A78 files like the UF2 should be rejected with a clear error.
+- Non-A78 files like the UF2 are still loaded as raw ROMs; they should be rejected with a clear error.
 - An unset or unwritable `$HOME` crashes or writes to `/`.
 - `XDG_CONFIG_HOME` is ignored.
 - `-s` with an invalid sample rate gives silent audio.

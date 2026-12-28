@@ -8,7 +8,7 @@
 
 ## Resume here
 
-- On the `dev` branch: frame timing and sound are reworked and confirmed. Region switching is done and confirmed. Menus, input and settings are next.
+- On the `dev` branch: frame timing and sound are reworked and confirmed. Region switching is done and confirmed. Save slots, controls screen and saved settings are done and confirmed.
 - `master` is the working fallback. Rebuild the non-core code one piece at a time: timing and sound, then region switching, then menus, input and settings.
 - GCC 16 Lite can be found on the MonkDevKit repo.
 
@@ -21,20 +21,16 @@
 ### Explained, leaving as is
 - Forced PAL, Pac-Man Collection Ultimate: noise band at the bottom. The game's display list covers only the 243 NTSC lines, so past that Maria reads ordinary memory as display data. Real hardware reads it the same way.
 
-### On `dev`, waiting for the user to test (move to `completed.md` once confirmed)
-- Save states are per game, in `~/.config/prosystem/saves/`, named after the ROM file. All games used to share `slot_N.sav` in the launch folder; those old files still load if a game has no new save.
-- Controls > Configure is one screen with Player 1, Player 2 and Hotkeys tabs, each with keyboard and gamepad columns. It replaces the four step-through prompts. Assigning a key or button already in use moves it. R now restarts the game.
-- Region, aspect, fullscreen, xBRZ, sample rate, volume and mute are remembered in `prosystem.ini`. Command-line flags apply to one run only. Save slot and difficulty switches are not remembered.
-- The Open dialog now lists `.zip` files.
-
 ### Confirmed bugs
 - `maria_StoreLineRAM` can loop forever (`Core/Maria.cpp`). Only triggered with contrived memory, not seen in any game.
 
 ### Suspected (from reading the code, not yet run)
 - `cartridge_region` is not cleared between games, so a headerless game not in the database may inherit the previous game's region.
 
+### On `dev`, waiting for the user to test (move to `completed.md` once confirmed)
+- A file that can't be loaded now leaves the running game alone and shows a message for 4 seconds.
+
 ### Also
-- A file that fails to load closes the running game with no message.
 - Older sweep items (`$HOME`, `XDG_CONFIG_HOME`, `-s` validation, file dialog race, save state during BIOS boot, unimplemented hardware) are in `todo.txt` and were not re-checked.
 
 ### Warnings and analyzer

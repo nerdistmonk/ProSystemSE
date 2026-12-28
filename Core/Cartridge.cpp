@@ -442,10 +442,11 @@ void cartridge_Release() {
 // Load (buffer)
 // ----------------------------------------------------------------------------
 static bool cartridge_Load(const byte* data, uint size) {
-    if (size <= 128) {
+    if (size <= 128 || cartridge_CC2(data)) {
         return false;
     }
 
+    // Everything that can fail is checked above, so a bad file leaves the current game alone
     cartridge_Release();
     cartridge_ResetExtras();
     bios_bypass = false;
@@ -453,10 +454,6 @@ static bool cartridge_Load(const byte* data, uint size) {
     byte header[128] = {0};
     for (int index = 0; index < 128; index++) {
         header[index] = data[index];
-    }
-
-    if (cartridge_CC2(header)) {
-        return false;
     }
 
     uint offset = 0;
@@ -496,8 +493,6 @@ bool cartridge_Load(std::string filename) {
     if (filename.empty()) {
         return false;
     }
-
-    cartridge_Release();
 
     byte* data = NULL;
     uint size = archive_GetUncompressedFileSize(filename);

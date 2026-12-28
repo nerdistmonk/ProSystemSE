@@ -345,12 +345,23 @@ int main(int argc, char* argv[]) {
 
     Input_Init(g_configDir);
 
+    // Shown for a few seconds when a file can't be loaded
+    std::string failedRom;
+    uint64_t failedUntil = 0;
+    auto ReportLoadFailure = [&](const std::string& path) {
+        failedRom = fs::path(path).filename().string();
+        failedUntil = SDL_GetTicks() + 4000;
+        std::cerr << "Could not load: " << path << std::endl;
+    };
+
     std::string currentRomPath = "";
     if (!romPathFromArgs.empty()) {
         currentRomPath = romPathFromArgs;
         if (LoadRomAndApplyDatabase(currentRomPath)) {
             Audio_Clear();
             SaveConfigHistory(currentRomPath);
+        } else {
+            ReportLoadFailure(currentRomPath);
         }
     }
 
@@ -540,11 +551,13 @@ int main(int argc, char* argv[]) {
 
         if (g_pendingRom.pending) {
             g_pendingRom.pending = false;
-            prosystem_Close();
             if (LoadRomAndApplyDatabase(g_pendingRom.path)) {
                 Audio_Clear();
                 currentRomPath = g_pendingRom.path;
                 SaveConfigHistory(currentRomPath);
+                failedUntil = 0;
+            } else {
+                ReportLoadFailure(g_pendingRom.path);
             }
         }
 
@@ -576,6 +589,16 @@ int main(int argc, char* argv[]) {
         } else if (Input_IsConfigActive() || prosystem_paused) {
             Video_RenderFrame();
             SDL_Delay(16);
+        }
+
+        if (SDL_GetTicks() < failedUntil) {
+            const float top = static_cast<float>(maria_visibleArea.GetHeight()) - 30.0f;
+            SDL_FRect box = { 4, top, VISIBLE_WIDTH - 8, 26 };
+            SDL_SetRenderDrawColor(Video_GetRenderer(), 60, 20, 20, 255);
+            SDL_RenderFillRect(Video_GetRenderer(), &box);
+            Video_RenderText(8, top + 4, "Couldn't load this file:");
+            // The debug font fits 38 characters in the box
+            Video_RenderText(8, top + 15, failedRom.substr(0, 38).c_str());
         }
 
         // Render Menu Bar (Windowed)
