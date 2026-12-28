@@ -1,3 +1,0 @@
-**Untested**
-- Audio was only hashed, never listened to, apart from your 1942 report.
-- Real gamepad hardware and PAL timing.

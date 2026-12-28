@@ -26,7 +26,7 @@
 - The File menu lists the five most recent games.
 
 ### Also
-- Older sweep items (`$HOME`, `XDG_CONFIG_HOME`, `-s` validation, file dialog race, save state during BIOS boot, unimplemented hardware) are in `todo.txt` and were not re-checked.
+- Hardware deliberately not emulated is listed in `unimplemented.md`.
 
 ### Warnings and analyzer
 - Zero warnings at -O0 and -O2 with the required flags. Keep it that way.
