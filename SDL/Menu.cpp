@@ -134,6 +134,14 @@ void Menu_UpdateAudioFreqLabel(int rate) {
     }
 }
 
+void Menu_UpdateVolumeLabels(bool muted, int volume) {
+    if (g_menus.size() > 4) {
+        g_menus[4].items[0].label = muted ? "Mute [x]" : "Mute / Unmute";
+        g_menus[4].items[5].label = (volume == 100) ? "Volume: 100% [x]" : "Volume: 100%";
+        g_menus[4].items[6].label = (volume == 50) ? "Volume: 50% [x]" : "Volume: 50%";
+    }
+}
+
 void Menu_UpdateSaveSlotLabel(int slot) {
     g_saveSlot = slot;
 }

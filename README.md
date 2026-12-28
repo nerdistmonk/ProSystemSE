@@ -74,6 +74,8 @@ Save states are kept per game in `~/.config/prosystem/saves/`.
 -s = set samplerate (11025,22050,44100,48000)
 -x = enable xbrz 2x filtering
 ```
+
+Video, audio and region settings are remembered between runs. Switches apply to that run only.
 # Build Instructions:
 
 ```

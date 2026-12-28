@@ -85,7 +85,20 @@ void SaveConfigHistory(const std::string& newPath) {
     }
 }
 
-void LoadIniSettings(bool& xbrzOut) {
+// The user's saved choices; command-line flags apply to one run and aren't stored
+struct Settings {
+    bool xbrz = false;
+    bool aspect = true;
+    bool fullscreen = false;
+    byte region = REGION_AUTO;
+    int sampleRate = 44100;
+    int volume = 100;
+    bool muted = false;
+};
+
+static Settings g_settings;
+
+void LoadIniSettings() {
     std::ifstream ini(g_configDir + "/prosystem.ini");
     if (!ini.is_open()) return;
 
@@ -102,8 +115,22 @@ void LoadIniSettings(bool& xbrzOut) {
         val.erase(0, val.find_first_not_of(" \t\r\n"));
         val.erase(val.find_last_not_of(" \t\r\n") + 1);
 
+        const bool on = (val == "1" || val == "true" || val == "on");
         if (key == "xbrz") {
-            xbrzOut = (val == "1" || val == "true" || val == "on");
+            g_settings.xbrz = on;
+        } else if (key == "aspect") {
+            g_settings.aspect = on;
+        } else if (key == "fullscreen") {
+            g_settings.fullscreen = on;
+        } else if (key == "region") {
+            g_settings.region = (val == "ntsc") ? REGION_NTSC : (val == "pal") ? REGION_PAL : REGION_AUTO;
+        } else if (key == "samplerate") {
+            int rate = std::atoi(val.c_str());
+            if (rate == 11025 || rate == 22050 || rate == 44100 || rate == 48000) g_settings.sampleRate = rate;
+        } else if (key == "volume") {
+            g_settings.volume = std::clamp(std::atoi(val.c_str()), 0, 100);
+        } else if (key == "mute") {
+            g_settings.muted = on;
         }
     }
 }
@@ -112,8 +139,16 @@ void SaveIniSettings() {
     std::ofstream ini(g_configDir + "/prosystem.ini");
     if (!ini.is_open()) return;
 
-    ini << "[Video]\n";
-    ini << "xbrz=" << (Video_IsFilterEnabled() ? "1" : "0") << "\n";
+    ini << "[Video]\n"
+        << "xbrz=" << g_settings.xbrz << "\n"
+        << "aspect=" << g_settings.aspect << "\n"
+        << "fullscreen=" << g_settings.fullscreen << "\n"
+        << "[Emulation]\n"
+        << "region=" << (g_settings.region == REGION_NTSC ? "ntsc" : g_settings.region == REGION_PAL ? "pal" : "auto") << "\n"
+        << "[Audio]\n"
+        << "samplerate=" << g_settings.sampleRate << "\n"
+        << "volume=" << g_settings.volume << "\n"
+        << "mute=" << g_settings.muted << "\n";
 }
 
 void LoadBios(const std::string& configDir) {
@@ -179,7 +214,7 @@ bool LoadRomAndApplyDatabase(const std::string& path) {
 
 int main(int argc, char* argv[]) {
     bool startFullscreen = false;
-    int targetSampleRate = 44100;
+    int targetSampleRate = 0; // 0 = not given on the command line
     bool cliXbrzSet = false;
     bool cliXbrzVal = false;
     std::string romPathFromArgs = "";
@@ -234,27 +269,59 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    if (startFullscreen) {
-        Video_ToggleFullscreen();
-    }
-
     database_Initialize();
     LoadConfigHistory();
 
-    // Load INI settings, respecting CLI override if provided
-    bool iniXbrz = false;
-    LoadIniSettings(iniXbrz);
-    bool initialXbrz = cliXbrzSet ? cliXbrzVal : iniXbrz;
-    if (initialXbrz) {
+    // Saved settings, with the command line taking priority
+    LoadIniSettings();
+    if (startFullscreen || g_settings.fullscreen) {
+        Video_ToggleFullscreen();
+    }
+    if (!g_settings.aspect) {
+        Video_ToggleAspectRatio();
+    }
+    if (cliXbrzSet ? cliXbrzVal : g_settings.xbrz) {
         Video_SetFilter(true);
+    }
+    if (region_type == REGION_AUTO) {
+        region_type = g_settings.region;
+    }
+    if (targetSampleRate == 0) {
+        targetSampleRate = g_settings.sampleRate;
     }
 
     LoadBios(g_configDir);
 
     Audio_Init(targetSampleRate);
+    Audio_SetVolume(static_cast<float>(g_settings.volume) / 100.0f);
+    Audio_SetMuted(g_settings.muted);
     Menu_Init();
     Menu_UpdateAudioFreqLabel(targetSampleRate);
+    Menu_UpdateVolumeLabels(g_settings.muted, g_settings.volume);
     Menu_UpdateFilterLabel(Video_IsFilterEnabled());
+    Menu_UpdateAspectLabel(Video_IsAspectPreserved());
+
+    auto ToggleFullscreen = []() {
+        Video_ToggleFullscreen();
+        g_settings.fullscreen = Video_IsFullscreen();
+        SaveIniSettings();
+    };
+
+    auto SetSampleRate = [](int rate) {
+        Audio_SetTargetFrequency(rate);
+        Menu_UpdateAudioFreqLabel(rate);
+        g_settings.sampleRate = rate;
+        SaveIniSettings();
+    };
+
+    auto SetVolume = [](bool muted, int volume) {
+        Audio_SetMuted(muted);
+        Audio_SetVolume(static_cast<float>(volume) / 100.0f);
+        Menu_UpdateVolumeLabels(muted, volume);
+        g_settings.muted = muted;
+        g_settings.volume = volume;
+        SaveIniSettings();
+    };
 
     auto UpdateRegionMenu = []() {
         Menu_UpdateRegionLabel(region_type == REGION_NTSC ? 1 : region_type == REGION_PAL ? 2 : 0);
@@ -264,6 +331,8 @@ int main(int argc, char* argv[]) {
     auto SetRegion = [&](byte type) {
         bool wasPal = region_IsPal();
         region_type = type;
+        g_settings.region = type;
+        SaveIniSettings();
         UpdateRegionMenu();
         if (prosystem_active && region_IsPal() != wasPal) {
             bios_bypass = false; // the BIOS may accept the game in the other region
@@ -287,7 +356,7 @@ int main(int argc, char* argv[]) {
 
     auto TriggerOpenFileDialog = [&]() {
         static const SDL_DialogFileFilter filters[] = {
-            { "Atari 7800 ROMs (*.a78, *.bin, *.zip)", "a78;bin" },
+            { "Atari 7800 ROMs (*.a78, *.bin, *.zip)", "a78;bin;zip" },
             { "All Files", "*" }
         };
         const char* defaultLoc = g_lastRomDir.empty() ? NULL : g_lastRomDir.c_str();
@@ -408,36 +477,35 @@ int main(int argc, char* argv[]) {
                     } else if (cmd == CMD_VIDEO_ASPECT_TOGGLE) {
                         Video_ToggleAspectRatio();
                         Menu_UpdateAspectLabel(Video_IsAspectPreserved());
+                        g_settings.aspect = Video_IsAspectPreserved();
+                        SaveIniSettings();
                     } else if (cmd == CMD_VIDEO_FULLSCREEN) {
-                        Video_ToggleFullscreen();
+                        ToggleFullscreen();
                     } else if (cmd == CMD_VIDEO_SCREENSHOT) {
                         Video_SaveScreenshot();
                     } else if (cmd == CMD_VIDEO_FILTER_XBRZ) {
                         Video_ToggleFilter();
                         Menu_UpdateFilterLabel(Video_IsFilterEnabled());
+                        g_settings.xbrz = Video_IsFilterEnabled();
                         SaveIniSettings();
                     } else if (cmd == CMD_AUDIO_MUTE) {
-                        Audio_ToggleMute();
+                        SetVolume(!g_settings.muted, g_settings.volume);
                     } else if (cmd == CMD_AUDIO_FREQ_11025) {
-                        Audio_SetTargetFrequency(11025);
-                        Menu_UpdateAudioFreqLabel(11025);
+                        SetSampleRate(11025);
                     } else if (cmd == CMD_AUDIO_FREQ_22050) {
-                        Audio_SetTargetFrequency(22050);
-                        Menu_UpdateAudioFreqLabel(22050);
+                        SetSampleRate(22050);
                     } else if (cmd == CMD_AUDIO_FREQ_44100) {
-                        Audio_SetTargetFrequency(44100);
-                        Menu_UpdateAudioFreqLabel(44100);
+                        SetSampleRate(44100);
                     } else if (cmd == CMD_AUDIO_FREQ_48000) {
-                        Audio_SetTargetFrequency(48000);
-                        Menu_UpdateAudioFreqLabel(48000);
+                        SetSampleRate(48000);
                     } else if (cmd == CMD_AUDIO_VOL_100) {
-                        Audio_SetVolume(1.0f);
+                        SetVolume(g_settings.muted, 100);
                     } else if (cmd == CMD_AUDIO_VOL_50) {
-                        Audio_SetVolume(0.5f);
+                        SetVolume(g_settings.muted, 50);
                     }
                 }
             } else if (event.type == SDL_EVENT_KEY_DOWN && (event.key.mod & SDL_KMOD_ALT) && event.key.key == SDLK_RETURN) {
-                Video_ToggleFullscreen();
+                ToggleFullscreen();
                 Menu_SetActiveCategory(-1);
             } else if (event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
                 Hotkey hotkey = Input_HotkeyFromEvent(event);
@@ -447,7 +515,7 @@ int main(int argc, char* argv[]) {
                 }
 
                 if (hotkey == HK_FULLSCREEN) {
-                    Video_ToggleFullscreen();
+                    ToggleFullscreen();
                     Menu_SetActiveCategory(-1);
                 } else if (hotkey == HK_SCREENSHOT) {
                     Video_SaveScreenshot();
@@ -519,7 +587,6 @@ int main(int argc, char* argv[]) {
         Video_Present();
     }
 
-    SaveIniSettings();
     prosystem_Close();
     Input_Shutdown();
     Audio_Shutdown();

@@ -63,6 +63,7 @@ MenuCommand Menu_HandleClick(float mouseX, float mouseY, bool isFullscreen, int 
 // Label Updaters
 void Menu_UpdateRegionLabel(int mode);
 void Menu_UpdateAudioFreqLabel(int rate);
+void Menu_UpdateVolumeLabels(bool muted, int volume);
 void Menu_UpdateSaveSlotLabel(int slot);
 void Menu_UpdateAspectLabel(bool preserved);
 void Menu_UpdateFilterLabel(bool enabled);
