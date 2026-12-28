@@ -1,6 +1,3 @@
-**Robustness issues from the sweep**
-- A save state taken during BIOS boot loads inconsistently.
-
 **Emulation features not implemented**
 - YM2151, which may only matter if 1942 sounds incomplete.
 - POKEY timers and IRQ.

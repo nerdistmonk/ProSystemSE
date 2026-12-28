@@ -389,12 +389,16 @@ int main(int argc, char* argv[]) {
 
     Input_Init(g_configDir);
 
-    // Shown for a few seconds when a file can't be loaded
-    std::string failedRom;
-    uint64_t failedUntil = 0;
+    // A short message shown for a few seconds at the bottom of the picture
+    std::string messageTitle, messageDetail;
+    uint64_t messageUntil = 0;
+    auto ShowMessage = [&](const std::string& title, const std::string& detail) {
+        messageTitle = title;
+        messageDetail = detail;
+        messageUntil = SDL_GetTicks() + 4000;
+    };
     auto ReportLoadFailure = [&](const std::string& path) {
-        failedRom = fs::path(path).filename().string();
-        failedUntil = SDL_GetTicks() + 4000;
+        ShowMessage("Couldn't load this file:", fs::path(path).filename().string());
         std::cerr << "Could not load: " << path << std::endl;
     };
 
@@ -434,6 +438,11 @@ int main(int argc, char* argv[]) {
     };
 
     auto QuickSave = [&]() {
+        // The BIOS is still running, and a state taken now doesn't restore properly
+        if (bios_waiting) {
+            ShowMessage("Can't save yet:", "wait for the game to start");
+            return;
+        }
         std::error_code ec;
         if (!g_configDir.empty()) fs::create_directories(g_configDir + "/saves", ec);
         prosystem_Save(SlotPath(), true);
@@ -603,7 +612,7 @@ int main(int argc, char* argv[]) {
                 currentRomPath = chosenRom;
                 SaveConfigHistory(currentRomPath);
                 UpdateRecentMenu();
-                failedUntil = 0;
+                messageUntil = 0;
             } else {
                 ReportLoadFailure(chosenRom);
             }
@@ -639,14 +648,14 @@ int main(int argc, char* argv[]) {
             SDL_Delay(16);
         }
 
-        if (SDL_GetTicks() < failedUntil) {
+        if (SDL_GetTicks() < messageUntil) {
             const float top = static_cast<float>(maria_visibleArea.GetHeight()) - 30.0f;
             SDL_FRect box = { 4, top, VISIBLE_WIDTH - 8, 26 };
             SDL_SetRenderDrawColor(Video_GetRenderer(), 60, 20, 20, 255);
             SDL_RenderFillRect(Video_GetRenderer(), &box);
-            Video_RenderText(8, top + 4, "Couldn't load this file:");
+            Video_RenderText(8, top + 4, messageTitle.c_str());
             // The debug font fits 38 characters in the box
-            Video_RenderText(8, top + 15, failedRom.substr(0, 38).c_str());
+            Video_RenderText(8, top + 15, messageDetail.substr(0, 38).c_str());
         }
 
         // Render Menu Bar (Windowed)
