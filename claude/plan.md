@@ -21,6 +21,9 @@
 ### Explained, leaving as is
 - Forced PAL, Pac-Man Collection Ultimate: noise band at the bottom. The game's display list covers only the 243 NTSC lines, so past that Maria reads ordinary memory as display data. Real hardware reads it the same way.
 
+### On `dev`, waiting for the user to test (move to `completed.md` once confirmed)
+- Save states are per game, in `~/.config/prosystem/saves/`, named after the ROM file. All games used to share `slot_N.sav` in the launch folder; those old files still load if a game has no new save.
+
 ### Confirmed bugs
 - The menu says "Reset (R)" but the R key does nothing.
 - `maria_StoreLineRAM` can loop forever (`Core/Maria.cpp`). Only triggered with contrived memory, not seen in any game.

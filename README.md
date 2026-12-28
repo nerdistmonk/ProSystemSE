@@ -50,6 +50,8 @@
 
 **F9: Cycle Save Slot (1–9)**
 
+Save states are kept per game in `~/.config/prosystem/saves/`.
+
 **Q / E / WASD: P1 Action / Joystick**
 
 **N / M / Arrow Keys: P2 Action / Joystick**

@@ -1,6 +1,5 @@
 **Portable build** (your current goal)
 - Ship `libSDL3.so.0` next to the binary and add `$ORIGIN` to the RUNPATH, or link SDL3 statically.
-- Save states go to the current directory, not beside the binary.
 - Decide whether the exe-dir `ProSystem.dat` should win over a stale one in `~/.config`.
 
 **Robustness issues from the sweep**

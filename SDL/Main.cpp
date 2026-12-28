@@ -300,6 +300,29 @@ int main(int argc, char* argv[]) {
     bool pausedByFocusLoss = false;
     int saveSlot = 1;
 
+    // Each game gets its own slots, named after its ROM file
+    auto SlotPath = [&]() {
+        std::string legacy = "slot_" + std::to_string(saveSlot) + ".sav";
+        if (g_configDir.empty()) return legacy;
+        std::string name = fs::path(cartridge_filename).stem().string();
+        return g_configDir + "/saves/" + name + ".slot" + std::to_string(saveSlot) + ".sav";
+    };
+
+    auto QuickSave = [&]() {
+        std::error_code ec;
+        if (!g_configDir.empty()) fs::create_directories(g_configDir + "/saves", ec);
+        prosystem_Save(SlotPath(), true);
+    };
+
+    auto QuickLoad = [&]() {
+        std::error_code ec;
+        std::string path = SlotPath();
+        // Fall back to a save from older versions, which the core rejects if it's another game's
+        if (!fs::exists(path, ec)) path = "slot_" + std::to_string(saveSlot) + ".sav";
+        prosystem_Load(path);
+        Audio_Clear();
+    };
+
     SDL_Event event;
     byte input[17] = {0};
     uint64_t nextFrameTime = SDL_GetTicksNS();
@@ -354,10 +377,9 @@ int main(int argc, char* argv[]) {
                         prosystem_Close();
                         Audio_Clear();
                     } else if (cmd == CMD_FILE_SAVE && prosystem_active) {
-                        prosystem_Save("slot_" + std::to_string(saveSlot) + ".sav", true);
+                        QuickSave();
                     } else if (cmd == CMD_FILE_LOAD && prosystem_active) {
-                        prosystem_Load("slot_" + std::to_string(saveSlot) + ".sav");
-                        Audio_Clear();
+                        QuickLoad();
                     } else if (cmd == CMD_FILE_SLOT) {
                         saveSlot = (saveSlot % 9) + 1;
                         Menu_UpdateSaveSlotLabel(saveSlot);
@@ -431,10 +453,9 @@ int main(int argc, char* argv[]) {
                 } else if (key == SDLK_O || key == SDLK_F2) {
                     TriggerOpenFileDialog();
                 } else if (key == SDLK_F1 && prosystem_active) {
-                    prosystem_Save("slot_" + std::to_string(saveSlot) + ".sav", true);
+                    QuickSave();
                 } else if (key == SDLK_F5 && prosystem_active) {
-                    prosystem_Load("slot_" + std::to_string(saveSlot) + ".sav");
-                    Audio_Clear();
+                    QuickLoad();
                 } else if (key == SDLK_F9) {
                     saveSlot = (saveSlot % 9) + 1;
                     Menu_UpdateSaveSlotLabel(saveSlot);
