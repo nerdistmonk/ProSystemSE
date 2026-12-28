@@ -11,6 +11,11 @@
 - Measured with a simulated 60 Hz display over 15 s: PAL repeated frames 158 to 2, NTSC 10 to 3; frame rate 59.6 to 60.0.
 - Confirmed by ear.
 
+## Region switching (`0c33df9`, on dev)
+- Forced PAL/NTSC (menu or `-r`) switches the whole region (scanlines, picture area, palette, sound) and restarts a running game. Before, only the frame rate changed, which shifted the sound pitch.
+- Forced PAL with the NTSC BIOS: the BIOS refuses, so the game boots without the Atari screen.
+- Confirmed by the user.
+
 ## First sanitizer and analyzer sweep
 - All 176 `.a78` games ran under ASan/UBSan with no BIOS and with the U and E BIOSes, save/load included, with no errors.
 - Remaining findings are listed in `plan.md`.

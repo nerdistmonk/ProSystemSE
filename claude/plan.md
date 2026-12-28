@@ -8,7 +8,7 @@
 
 ## Resume here
 
-- On the `dev` branch: frame timing and sound are reworked and confirmed. Region switching is done, waiting for the user to test.
+- On the `dev` branch: frame timing and sound are reworked and confirmed. Region switching is done and confirmed. Menus, input and settings are next.
 - `master` is the working fallback. Rebuild the non-core code one piece at a time: timing and sound, then region switching, then menus, input and settings.
 - GCC 16 Lite can be found on the MonkDevKit repo.
 
@@ -18,9 +18,8 @@
 
 ## Open Items (Bugs/Decisions go here)
 
-### On `dev`, waiting for the user to test (move to `completed.md` once confirmed)
-- Forced PAL/NTSC (menu or `-r`) now switches the whole region (scanlines, picture area, palette, sound) and restarts a running game. Before, only the frame rate changed, which shifted the sound pitch.
-- Forced PAL with the NTSC BIOS: the BIOS refuses, so the game boots without the Atari screen.
+### Explained, leaving as is
+- Forced PAL, Pac-Man Collection Ultimate: noise band at the bottom. The game's display list covers only the 243 NTSC lines, so past that Maria reads ordinary memory as display data. Real hardware reads it the same way.
 
 ### Confirmed bugs
 - The menu says "Reset (R)" but the R key does nothing.
