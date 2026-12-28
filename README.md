@@ -22,65 +22,109 @@
 // along with this program; if not, write to the Free Software
 // Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 ```
-# Version 3.5 - November 17th, 2026
+# Version 3.6 - December 28th, 2026
 
 ![image](shot.png)
 
-# Default Controls for gamepads (You can remap them in the menu)
+An Atari 7800 emulator for 64-bit GNU/Linux, built on Greg Stanton's ProSystem with an SDL3 interface. See [credits.md](credits.md).
 
-**D-Pad: Joystick Direction**
+# Getting started
 
-**A Button (South): Button 1 (Fire)**
-
-**X Button (West): Button 2**
-
-**Start Button: Console Reset**
-
-**Back Button: Console Select**
-
-# Default Controls for Keyboard (You can remap them in the menu)
-
-Remap keys and gamepad buttons under Controls > Configure.
-
-**R: Restart Game**
-
-**P: Pause**
-
-**F11 / Alt+Enter: Toggle Borderless Fullscreen**
-
-**O / F2: Open Native File Chooser**
-
-**F1: Quick Save State**
-
-**F5: Quick Load State**
-
-**F9: Cycle Save Slot (1–9)**
-
-**F12: Screenshot**
-
-Save states are kept per game in `~/.config/prosystem/saves/`.
-
-**Q / E / WASD: P1 Action / Joystick**
-
-**N / M / Arrow Keys: P2 Action / Joystick**
-
-**Z / X: Console Reset / Select**
-
-# Commandline switches
+Run `prosystem`, then press **O** or **F2** to open a game (`.a78`, `.bin` or `.zip`). You can also give it on the command line:
 
 ```
--f = fullscreen
--r = set region (pal or ntsc)
--s = set samplerate (11025,22050,44100,48000)
--x = enable xbrz 2x filtering
+prosystem [options] [rom_path]
 ```
 
-Video, audio and region settings are remembered between runs. Switches apply to that run only.
-# Build Instructions:
+The five most recent games are listed in the **File** menu. A file that can't be loaded shows a message and leaves the current game running. The emulator pauses when its window loses focus.
+
+# Controls
+
+## Player 1 and player 2
+
+| Action | P1 keyboard | P2 keyboard | Gamepad |
+|---|---|---|---|
+| Joystick | W A S D | Arrow keys | D-pad or left stick |
+| Button 1 | E | N | A (South) |
+| Button 2 | Q | M | X (West) |
+
+The first gamepad is player 1, the second is player 2.
+
+## Hotkeys
+
+| Action | Key | Gamepad 1 |
+|---|---|---|
+| Console Reset | Z | Start |
+| Console Select | X | Back |
+| Restart game | R | |
+| Pause | P | |
+| Open game | O (or F2) | |
+| Quick save | F1 | |
+| Quick load | F5 | |
+| Next save slot (1–9) | F9 | |
+| Fullscreen | F11 (or Alt+Enter) | |
+| Screenshot | F12 | |
+
+## Changing controls
+
+Open **Controls > Configure**. There are tabs for Player 1, Player 2 and Hotkeys.
+
+- Click a box, then press the new key or gamepad button.
+- Right-click a box to clear it.
+- **Esc** cancels. **Defaults** resets the current tab.
+- Assigning a key or button that is already in use moves it.
+
+The menu bar is hidden in fullscreen. Press **F11** to get back to it.
+
+# Menus
+
+- **File:** open and close games, quick save and load, save slot, recent games.
+- **Emulation:** restart, pause, region (Auto, NTSC, PAL) and the difficulty switches. Changing region restarts the game.
+- **Video:** 4:3 or stretched, fullscreen, screenshot, 2x filter (xBRZ).
+- **Audio:** mute, sample rate, volume (100% or 50%).
+
+# Save states
+
+Each game has its own nine slots in `~/.config/prosystem/saves/`, named after the ROM file, so renaming a ROM hides its saves. Saving is refused while the BIOS start-up screen is showing.
+
+Version 3.6 loads saves from older versions, but older versions can't load 3.6 saves. An old `slot_N.sav` is still found if you start the emulator from the folder that holds it.
+
+# Settings and files
+
+Region, aspect, fullscreen, filter, sample rate, volume and mute are remembered. Settings are kept in `~/.config/prosystem/`.
+
+- **BIOS (optional):** name it `7800.rom` or `bios.rom` and put it in `~/.config/prosystem/` or beside the program. Unsigned (homebrew) games start without it. With an NTSC BIOS, games forced to PAL also skip it.
+- **ProSystem.dat:** the game database, kept beside the program. A copy in `~/.config/prosystem/` takes priority.
+- **gamecontrollerdb.txt:** extra gamepad mappings, found the same way.
+- **Screenshots** are saved in the folder the emulator was started from.
+
+# Command line switches
+
+```
+-f, --fullscreen           start in fullscreen
+-r, --region <ntsc|pal>    force NTSC (60Hz) or PAL (50Hz)
+-s, --samplerate <rate>    11025, 22050, 44100 or 48000
+-x, --xbrz                 enable the 2x filter
+    --no-xbrz              disable the 2x filter
+-h, --help                 show help
+```
+
+Switches apply to that run only.
+
+# Build instructions
+
+Requires GCC, CMake, pkg-config, SDL3, zlib and minizip.
 
 ```
 mkdir build && cd build
 cmake .. && make
 ```
-**(Requires cmake/gcc/SDL3/zlib/minizip)**
+
+# Not emulated
+
+Atari 2600 games, YM2151, Banksets, BupChip music and POKEY timers. Details are in [claude/unimplemented.md](claude/unimplemented.md).
+
+# License
+
+GNU General Public License, version 2 or later. See [License.txt](License.txt).
 
