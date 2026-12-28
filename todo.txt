@@ -1,5 +1,4 @@
 **Robustness issues from the sweep**
-- The file-dialog callback has a possible data race.
 - A save state taken during BIOS boot loads inconsistently.
 
 **Emulation features not implemented**

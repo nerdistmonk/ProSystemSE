@@ -6,6 +6,8 @@
 #include <filesystem>
 #include <algorithm>
 #include <cctype>
+#include <mutex>
+#include <utility>
 
 #include "ProSystem.h"
 #include "Cartridge.h"
@@ -20,17 +22,30 @@ namespace fs = std::filesystem;
 
 constexpr size_t MAX_RECENT_ROMS = 5;
 
-struct PendingRom {
-    bool pending = false;
-    std::string path;
+// The ROM waiting to be loaded. The file dialog may call back on another thread.
+class PendingRom {
+public:
+    void Set(const std::string& path) {
+        const std::lock_guard<std::mutex> guard(m_lock);
+        m_path = path;
+    }
+
+    // Returns an empty string when nothing is waiting
+    std::string Take() {
+        const std::lock_guard<std::mutex> guard(m_lock);
+        return std::exchange(m_path, {});
+    }
+
+private:
+    std::mutex m_lock;
+    std::string m_path;
 };
 
 static PendingRom g_pendingRom;
 
 static void SDLCALL OpenRomCallback(void*, const char* const* filelist, int) {
     if (filelist && *filelist) {
-        g_pendingRom.path = *filelist;
-        g_pendingRom.pending = true;
+        g_pendingRom.Set(*filelist);
     }
 }
 
@@ -494,8 +509,7 @@ int main(int argc, char* argv[]) {
                         saveSlot = (saveSlot % 9) + 1;
                         Menu_UpdateSaveSlotLabel(saveSlot);
                     } else if (cmd >= CMD_FILE_RECENT && cmd < CMD_FILE_RECENT + static_cast<int>(g_recentRoms.size())) {
-                        g_pendingRom.path = g_recentRoms[static_cast<size_t>(cmd - CMD_FILE_RECENT)];
-                        g_pendingRom.pending = true;
+                        g_pendingRom.Set(g_recentRoms[static_cast<size_t>(cmd - CMD_FILE_RECENT)]);
                     } else if (cmd == CMD_FILE_EXIT) {
                         running = false;
                     } else if (cmd == CMD_EMU_RESET && prosystem_active) {
@@ -582,16 +596,16 @@ int main(int argc, char* argv[]) {
             }
         }
 
-        if (g_pendingRom.pending) {
-            g_pendingRom.pending = false;
-            if (LoadRomAndApplyDatabase(g_pendingRom.path)) {
+        const std::string chosenRom = g_pendingRom.Take();
+        if (!chosenRom.empty()) {
+            if (LoadRomAndApplyDatabase(chosenRom)) {
                 Audio_Clear();
-                currentRomPath = g_pendingRom.path;
+                currentRomPath = chosenRom;
                 SaveConfigHistory(currentRomPath);
                 UpdateRecentMenu();
                 failedUntil = 0;
             } else {
-                ReportLoadFailure(g_pendingRom.path);
+                ReportLoadFailure(chosenRom);
             }
         }
 
