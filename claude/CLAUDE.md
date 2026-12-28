@@ -11,11 +11,9 @@
 - The user is the team designer with no background in programming, the agent is the team programmer whose responsibility includes deep technical calls, tradeoffs should be surfaced and explained in plain language.
 - Sandbox results are not the user's results as the user tests on another machine with their own build and confirm the settings user actually uses before blaming a cause for a reported bug.
 - Commit and push only on explicit instruction using the git identity and Co-authored-by trailer from the session instructions.
-- Linux with the CMake/GCC toolchain and 68k MacOS with the Retro68 toolchain are the only supported platforms, do not suggest or use clang tooling.
-- Projects built with Retro68 are to be built with FPU support by using (-m68020 -m68881) on both the compiler and linker.
+- Linux with the CMake/GCC toolchain are the only supported platforms, do not suggest or use clang tooling.
 - Do not use docker or subagents under any circumstances.
 - Never kill the mac emulator because it will corrupt the disk image, shutdown inside of MacOS properly.
-- The Basilisk68k emulator's CPU speed governor is completely accurate to the real machines and is byte for byte accurate on the CPU/FPU level because projects are intended to run on real mac hardware as well as the emulator itself.
 - GUI testing is typically required during development so xorg and wayland (sway) should be available, pipewire is the preferred sound system.
 - Ensure background tasks are closed cleanly after serving their purpose rather than being left in a hung state to ensure sandbox stability.
 - Projects must build free of warnings using (-Wall -Wextra -Wshadow -Wduplicated-cond -Wduplicated-branches -Wlogical-op -fanalyzer, ASan/UBSan and undefined behavior checks/fuzzing), this includes vendored code.
