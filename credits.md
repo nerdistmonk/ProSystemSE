@@ -2,6 +2,9 @@
 
 ProSystem SE stands on other people's work. Listed oldest to newest.
 
+## 1992 and 2001: EPX and Scale2x
+Eric Johnston (EPX) and Andrea Mazzoleni (Scale2x). Our 2x filter is our own code, using corner rules much like theirs.
+
 ## 1995: zlib
 Jean-loup Gailly and Mark Adler. Compression.
 
@@ -21,9 +24,6 @@ Gilles Vollant, with later work by Mathias Svensson. Zip file support.
 **Greg Stanton**, who wrote the emulator everything here is built on.
 
 `bberlin` also has changes in the region code.
-
-## 2012: xBRZ
-Zenju. The inspiration for the 2x scaling filter.
 
 ## 2013: SDL_GameControllerDB
 The mdqinc project and its contributors. Gamepad mappings.
