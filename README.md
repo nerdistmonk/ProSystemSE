@@ -32,13 +32,19 @@
 
 **A Button (South): Button 1 (Fire)**
 
-**B / X Buttons: Button 2**
+**X Button (West): Button 2**
 
 **Start Button: Console Reset**
 
 **Back Button: Console Select**
 
 # Default Controls for Keyboard (You can remap them in the menu)
+
+Remap keys and gamepad buttons under Controls > Configure.
+
+**R: Restart Game**
+
+**P: Pause**
 
 **F11 / Alt+Enter: Toggle Borderless Fullscreen**
 
@@ -49,6 +55,8 @@
 **F5: Quick Load State**
 
 **F9: Cycle Save Slot (1–9)**
+
+**F12: Screenshot**
 
 Save states are kept per game in `~/.config/prosystem/saves/`.
 

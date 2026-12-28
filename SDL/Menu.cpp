@@ -1,8 +1,33 @@
 #include "Menu.h"
+#include "Input.h"
 #include <algorithm>
 
 static int g_activeMenuIdx = -1;
 static std::vector<MenuCategory> g_menus;
+static int g_saveSlot = 1;
+
+static float DropWidth(const MenuCategory& cat) {
+    size_t longest = 0;
+    for (const auto& item : cat.items) longest = std::max(longest, item.label.size());
+    return std::max(180.0f, 8.0f * static_cast<float>(longest) + 8.0f);
+}
+
+// Menu entries show whichever keys are currently assigned
+static void RefreshKeyLabels() {
+    auto withKey = [](const std::string& text, Hotkey key) {
+        std::string name = Input_HotkeyName(key);
+        return name.empty() ? text : text + " (" + name + ")";
+    };
+    std::string openKey = Input_HotkeyName(HK_OPEN);
+    g_menus[0].items[0].label = openKey.empty() ? "Open ROM... (F2)" : "Open ROM... (" + openKey + "/F2)";
+    g_menus[0].items[2].label = withKey("Quick Save", HK_SAVE);
+    g_menus[0].items[3].label = withKey("Quick Load", HK_LOAD);
+    g_menus[0].items[4].label = withKey("Save Slot: " + std::to_string(g_saveSlot), HK_SLOT);
+    g_menus[1].items[0].label = withKey("Reset", HK_RESET_GAME);
+    g_menus[1].items[1].label = withKey("Pause/Resume", HK_PAUSE);
+    g_menus[3].items[1].label = withKey("Fullscreen", HK_FULLSCREEN);
+    g_menus[3].items[2].label = withKey("Take Screenshot", HK_SCREENSHOT);
+}
 
 void Menu_Init() {
     g_activeMenuIdx = -1;
@@ -25,10 +50,7 @@ void Menu_Init() {
             { "Right Diff: Position B", CMD_EMU_DIFF_RIGHT }
         }},
         { "Controls", 126, 72, {
-            { "P1 - Keys", CMD_CONTROLS_P1_KEYS },
-            { "P1 - Joy", CMD_CONTROLS_P1_JOY },
-            { "P2 - Keys", CMD_CONTROLS_P2_KEYS },
-            { "P2 - Joy", CMD_CONTROLS_P2_JOY }
+            { "Configure...", CMD_CONTROLS_CONFIG }
         }},
         { "Video", 202, 44, {
             { "Aspect: 4:3 Preserved", CMD_VIDEO_ASPECT_TOGGLE },
@@ -73,7 +95,7 @@ MenuCommand Menu_HandleClick(float mouseX, float mouseY, bool isFullscreen, int 
     if (!clickedCategory && g_activeMenuIdx >= 0 && g_activeMenuIdx < static_cast<int>(g_menus.size())) {
         const auto& cat = g_menus[g_activeMenuIdx];
         float dropY = MENU_HEIGHT;
-        float dropW = 180.0f;
+        float dropW = DropWidth(cat);
         float dropX = std::min(cat.x - 2, static_cast<float>(visibleWidth) - dropW);
 
         for (size_t j = 0; j < cat.items.size(); ++j) {
@@ -113,9 +135,7 @@ void Menu_UpdateAudioFreqLabel(int rate) {
 }
 
 void Menu_UpdateSaveSlotLabel(int slot) {
-    if (!g_menus.empty() && g_menus[0].items.size() > 4) {
-        g_menus[0].items[4].label = "Save Slot: " + std::to_string(slot) + " (F9)";
-    }
+    g_saveSlot = slot;
 }
 
 void Menu_UpdateAspectLabel(bool preserved) {
@@ -160,9 +180,10 @@ void Menu_Render(SDL_Renderer* renderer, bool isFullscreen, int visibleWidth) {
     }
 
     if (g_activeMenuIdx >= 0 && g_activeMenuIdx < static_cast<int>(g_menus.size())) {
+        RefreshKeyLabels();
         const auto& cat = g_menus[g_activeMenuIdx];
         float dropY = MENU_HEIGHT;
-        float dropW = 180.0f;
+        float dropW = DropWidth(cat);
         float dropX = std::min(cat.x - 2, static_cast<float>(visibleWidth) - dropW);
         float dropH = cat.items.size() * 10.0f + 2.0f;
 

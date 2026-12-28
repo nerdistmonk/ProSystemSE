@@ -23,9 +23,9 @@
 
 ### On `dev`, waiting for the user to test (move to `completed.md` once confirmed)
 - Save states are per game, in `~/.config/prosystem/saves/`, named after the ROM file. All games used to share `slot_N.sav` in the launch folder; those old files still load if a game has no new save.
+- Controls > Configure is one screen with Player 1, Player 2 and Hotkeys tabs, each with keyboard and gamepad columns. It replaces the four step-through prompts. Assigning a key or button already in use moves it. R now restarts the game.
 
 ### Confirmed bugs
-- The menu says "Reset (R)" but the R key does nothing.
 - `maria_StoreLineRAM` can loop forever (`Core/Maria.cpp`). Only triggered with contrived memory, not seen in any game.
 
 ### Suspected (from reading the code, not yet run)

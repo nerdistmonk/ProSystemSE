@@ -403,14 +403,8 @@ int main(int argc, char* argv[]) {
                     } else if (cmd == CMD_EMU_DIFF_RIGHT) {
                         rightDiffA = !rightDiffA;
                         Menu_UpdateDiffRightLabel(rightDiffA);
-                    } else if (cmd == CMD_CONTROLS_P1_KEYS) {
-                        Input_StartKeyConfig(1);
-                    } else if (cmd == CMD_CONTROLS_P1_JOY) {
-                        Input_StartJoyConfig(1);
-                    } else if (cmd == CMD_CONTROLS_P2_KEYS) {
-                        Input_StartKeyConfig(2);
-                    } else if (cmd == CMD_CONTROLS_P2_JOY) {
-                        Input_StartJoyConfig(2);
+                    } else if (cmd == CMD_CONTROLS_CONFIG) {
+                        Input_OpenConfig();
                     } else if (cmd == CMD_VIDEO_ASPECT_TOGGLE) {
                         Video_ToggleAspectRatio();
                         Menu_UpdateAspectLabel(Video_IsAspectPreserved());
@@ -442,24 +436,34 @@ int main(int argc, char* argv[]) {
                         Audio_SetVolume(0.5f);
                     }
                 }
-            } else if (event.type == SDL_EVENT_KEY_DOWN) {
-                SDL_Keycode key = event.key.key;
+            } else if (event.type == SDL_EVENT_KEY_DOWN && (event.key.mod & SDL_KMOD_ALT) && event.key.key == SDLK_RETURN) {
+                Video_ToggleFullscreen();
+                Menu_SetActiveCategory(-1);
+            } else if (event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
+                Hotkey hotkey = Input_HotkeyFromEvent(event);
+                // F2 stays as a second way to open a ROM, unless it was assigned to something else
+                if (hotkey == HK_COUNT && event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_F2) {
+                    hotkey = HK_OPEN;
+                }
 
-                if (key == SDLK_F11 || ((event.key.mod & SDL_KMOD_ALT) && key == SDLK_RETURN)) {
+                if (hotkey == HK_FULLSCREEN) {
                     Video_ToggleFullscreen();
                     Menu_SetActiveCategory(-1);
-                } else if (key == SDLK_F12) {
+                } else if (hotkey == HK_SCREENSHOT) {
                     Video_SaveScreenshot();
-                } else if (key == SDLK_O || key == SDLK_F2) {
+                } else if (hotkey == HK_OPEN) {
                     TriggerOpenFileDialog();
-                } else if (key == SDLK_F1 && prosystem_active) {
+                } else if (hotkey == HK_RESET_GAME && prosystem_active) {
+                    prosystem_Reset();
+                    Audio_Clear();
+                } else if (hotkey == HK_SAVE && prosystem_active) {
                     QuickSave();
-                } else if (key == SDLK_F5 && prosystem_active) {
+                } else if (hotkey == HK_LOAD && prosystem_active) {
                     QuickLoad();
-                } else if (key == SDLK_F9) {
+                } else if (hotkey == HK_SLOT) {
                     saveSlot = (saveSlot % 9) + 1;
                     Menu_UpdateSaveSlotLabel(saveSlot);
-                } else if (key == SDLK_P && prosystem_active) {
+                } else if (hotkey == HK_PAUSE && prosystem_active) {
                     prosystem_Pause(!prosystem_paused);
                     Audio_Clear();
                 }
