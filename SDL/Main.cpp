@@ -180,7 +180,6 @@ bool LoadRomAndApplyDatabase(const std::string& path) {
 int main(int argc, char* argv[]) {
     bool startFullscreen = false;
     int targetSampleRate = 44100;
-    int forceRegion = 0; // 0 = Auto/ROM default, 1 = NTSC, 2 = PAL
     bool cliXbrzSet = false;
     bool cliXbrzVal = false;
     std::string romPathFromArgs = "";
@@ -202,9 +201,9 @@ int main(int argc, char* argv[]) {
             std::string reg = argv[++i];
             for (auto& c : reg) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
             if (reg == "ntsc" || reg == "60") {
-                forceRegion = 1;
+                region_type = REGION_NTSC;
             } else if (reg == "pal" || reg == "50") {
-                forceRegion = 2;
+                region_type = REGION_PAL;
             } else {
                 std::cerr << "Warning: Unknown region '" << reg << "'. Use 'ntsc' or 'pal'.\n";
             }
@@ -215,7 +214,7 @@ int main(int argc, char* argv[]) {
                       << "  -x, --xbrz                Enable 2x xBRZ scaling filter\n"
                       << "      --no-xbrz             Disable 2x xBRZ scaling filter\n"
                       << "  -s, --samplerate <rate>   Set audio sample rate (11025, 22050, 44100, 48000)\n"
-                      << "  -r, --region <ntsc|pal>   Force NTSC (60Hz) or PAL (50Hz) timing\n"
+                      << "  -r, --region <ntsc|pal>   Force NTSC (60Hz) or PAL (50Hz)\n"
                       << "  -h, --help                Show this help message\n";
             return 0;
         } else if (arg[0] != '-') {
@@ -257,16 +256,23 @@ int main(int argc, char* argv[]) {
     Menu_UpdateAudioFreqLabel(targetSampleRate);
     Menu_UpdateFilterLabel(Video_IsFilterEnabled());
 
-    // Synchronize Region GUI and frequency states from CLI flags immediately
-    if (forceRegion == 1) {
-        prosystem_frequency = 60;
-        Menu_UpdateRegionLabel(1);
-    } else if (forceRegion == 2) {
-        prosystem_frequency = 50;
-        Menu_UpdateRegionLabel(2);
-    } else {
-        Menu_UpdateRegionLabel(0);
-    }
+    auto UpdateRegionMenu = []() {
+        Menu_UpdateRegionLabel(region_type == REGION_NTSC ? 1 : region_type == REGION_PAL ? 2 : 0);
+    };
+
+    // Games set themselves up at boot, so a region change restarts the running one
+    auto SetRegion = [&](byte type) {
+        bool wasPal = region_IsPal();
+        region_type = type;
+        UpdateRegionMenu();
+        if (prosystem_active && region_IsPal() != wasPal) {
+            bios_bypass = false; // the BIOS may accept the game in the other region
+            prosystem_Reset();
+            Audio_Clear();
+        }
+    };
+
+    UpdateRegionMenu();
 
     Input_Init(g_configDir);
 
@@ -276,15 +282,6 @@ int main(int argc, char* argv[]) {
         if (LoadRomAndApplyDatabase(currentRomPath)) {
             Audio_Clear();
             SaveConfigHistory(currentRomPath);
-
-            // Re-enforce override if provided via CLI after database_Load/reset
-            if (forceRegion == 1) {
-                prosystem_frequency = 60;
-                Menu_UpdateRegionLabel(1);
-            } else if (forceRegion == 2) {
-                prosystem_frequency = 50;
-                Menu_UpdateRegionLabel(2);
-            }
         }
     }
 
@@ -373,16 +370,11 @@ int main(int argc, char* argv[]) {
                         prosystem_Pause(!prosystem_paused);
                         Audio_Clear();
                     } else if (cmd == CMD_EMU_REGION_AUTO) {
-                        forceRegion = 0;
-                        Menu_UpdateRegionLabel(0);
+                        SetRegion(REGION_AUTO);
                     } else if (cmd == CMD_EMU_REGION_NTSC) {
-                        forceRegion = 1;
-                        Menu_UpdateRegionLabel(1);
-                        prosystem_frequency = 60;
+                        SetRegion(REGION_NTSC);
                     } else if (cmd == CMD_EMU_REGION_PAL) {
-                        forceRegion = 2;
-                        Menu_UpdateRegionLabel(2);
-                        prosystem_frequency = 50;
+                        SetRegion(REGION_PAL);
                     } else if (cmd == CMD_EMU_DIFF_LEFT) {
                         leftDiffA = !leftDiffA;
                         Menu_UpdateDiffLeftLabel(leftDiffA);
@@ -460,14 +452,6 @@ int main(int argc, char* argv[]) {
                 Audio_Clear();
                 currentRomPath = g_pendingRom.path;
                 SaveConfigHistory(currentRomPath);
-
-                if (forceRegion == 1) {
-                    prosystem_frequency = 60;
-                    Menu_UpdateRegionLabel(1);
-                } else if (forceRegion == 2) {
-                    prosystem_frequency = 50;
-                    Menu_UpdateRegionLabel(2);
-                }
             }
         }
 

@@ -8,7 +8,7 @@
 
 ## Resume here
 
-- In progress on the `dev` branch: rework of frame timing and sound (`SDL/Main.cpp`, `SDL/Audio.cpp`).
+- On the `dev` branch: frame timing and sound are reworked and confirmed. Region switching is done, waiting for the user to test.
 - `master` is the working fallback. Rebuild the non-core code one piece at a time: timing and sound, then region switching, then menus, input and settings.
 - GCC 16 Lite can be found on the MonkDevKit repo.
 
@@ -18,15 +18,16 @@
 
 ## Open Items (Bugs/Decisions go here)
 
+### On `dev`, waiting for the user to test (move to `completed.md` once confirmed)
+- Forced PAL/NTSC (menu or `-r`) now switches the whole region (scanlines, picture area, palette, sound) and restarts a running game. Before, only the frame rate changed, which shifted the sound pitch.
+- Forced PAL with the NTSC BIOS: the BIOS refuses, so the game boots without the Atari screen.
+
 ### Confirmed bugs
-- Forced PAL/NTSC (menu or `-r`) changes only the frame rate. `region_type` is never set, so scanlines, picture area and palette don't change, and a reset undoes the rate.
 - The menu says "Reset (R)" but the R key does nothing.
 - `maria_StoreLineRAM` can loop forever (`Core/Maria.cpp`). Only triggered with contrived memory, not seen in any game.
 
-### On `dev`, waiting for the user's ears (move to `completed.md` once confirmed)
-- Audio now takes the whole frame (524 samples NTSC, 624 PAL) instead of always 524, and nudges playback speed instead of repeating frames.
-- Frame pacing counts from the previous deadline, so lateness no longer accumulates.
-- Measured with a simulated 60 Hz display over 15 s: PAL repeated frames 158 to 2, NTSC 10 to 3; frame rate 59.6 to 60.0.
+### Suspected (from reading the code, not yet run)
+- `cartridge_region` is not cleared between games, so a headerless game not in the database may inherit the previous game's region.
 
 ### Also
 - A file that fails to load closes the running game with no message.

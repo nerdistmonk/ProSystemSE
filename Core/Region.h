@@ -39,6 +39,7 @@ typedef unsigned short word;
 typedef unsigned int uint;
 
 extern void region_Reset( );
+extern bool region_IsPal( );
 extern byte region_type;
 
 #endif
