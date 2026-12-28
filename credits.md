@@ -35,5 +35,5 @@ Contributors, in order of first appearance:
 clobber, Twinaphex (LibretroAdmin), Alcaro, sergiobenrocha2, Dannonew, vanfanel, Ezio-PS, orbea, Gregor Richards, aliaspider, underball, hizzlekizzle, Andrés, Yoshi Sugawara, Brad Parker, Adrien Plazas, Mike Sheehan (msheehan79), MrHuu, Aaron Kling, Sven, M4xw, Ryan 'Swingflip' Hamlin, paradadf, Jean-André Santoni, trioan, Autechre, Sanaki, liberodark, IAmBoring, jdgleaver, John Parton, Poligraf, Juliano Dorigão, Salvador, Rubén Tomás, crystalct, Tachi, Chips-fr, Eric Warmenhoven, Ploggy, Craig, Filippo Scognamiglio, codethought, axunes.
 
 ## 2026: ProSystem SE
-**R.Shaklfrd (nerdistmonk)**, with Gemini, Claude and **GitHub Copilot (Claude Sonnet 5.6)**.
+**R.Shaklfrd (nerdistmonk)**, with Gemini, Claude and **GitHub Copilot**.
 The Linux port and SDL3 interface.
