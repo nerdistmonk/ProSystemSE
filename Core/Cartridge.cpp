@@ -31,6 +31,7 @@
 #include "Bios.h"
 #include "Common.h"
 #include "File.h"
+#include "Region.h"
 #include <cstring>
 
 std::string cartridge_title;
@@ -64,6 +65,13 @@ bool cartridge_rightswitch = false;
 bool cartridge_swapbuttons = false;
 
 void cartridge_ResetExtras() {
+    // Headerless ROMs that aren't in the database keep these, so clear the last game's
+    cartridge_type = CARTRIDGE_TYPE_NORMAL;
+    cartridge_region = REGION_NTSC;
+    cartridge_pokey = false;
+    cartridge_controller[0] = 0;
+    cartridge_controller[1] = 0;
+    cartridge_flags = 0;
     cartridge_crossx = 0;
     cartridge_crossy = 0;
     cartridge_hsc = false;

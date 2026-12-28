@@ -5,6 +5,7 @@
 #include "Memory.h"
 
 #define MARIA_LINERAM_SIZE 160
+#define MARIA_MAX_HEADERS 1024
 
 rect maria_displayArea = {0, 16, 319, 258};
 rect maria_visibleArea = {0, 26, 319, 248};
@@ -199,8 +200,9 @@ static void maria_StoreLineRAM() {
         maria_lineRAM[index] = 0;
     }
 
+    // A damaged list can wrap round memory for ever. Real games peak well under 200 headers a line.
     byte mode = maria_ReadByte(maria_dp.w + 1);
-    while (mode & 0x5f) {
+    for (int headers = 0; (mode & 0x5f) && headers < MARIA_MAX_HEADERS; headers++) {
         byte width;
         byte indirect = 0;
 

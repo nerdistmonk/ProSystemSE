@@ -28,6 +28,11 @@
 - Files and temporary ROM data now close and free themselves (`Core/File.h`).
 - All `.a78` games, raw and zipped, gave identical output before and after, save/load included. Fuzzed loaders ran clean with leak detection.
 
+## Display list freeze and stale cartridge settings (on dev)
+- A damaged display list can no longer freeze the emulator: capped at 1024 entries per line (real games reach 137).
+- A headerless ROM not in the database no longer inherits the previous game's type, POKEY, controllers or region.
+- All `.a78` games gave identical output before and after.
+
 ## First sanitizer and analyzer sweep
 - All 176 `.a78` games ran under ASan/UBSan with no BIOS and with the U and E BIOSes, save/load included, with no errors.
 - Remaining findings are listed in `plan.md`.

@@ -21,12 +21,6 @@
 ### Explained, leaving as is
 - Forced PAL, Pac-Man Collection Ultimate: noise band at the bottom. The game's display list covers only the 243 NTSC lines, so past that Maria reads ordinary memory as display data. Real hardware reads it the same way.
 
-### Confirmed bugs
-- `maria_StoreLineRAM` can loop forever (`Core/Maria.cpp`). Only triggered with contrived memory, not seen in any game.
-
-### Suspected (from reading the code, not yet run)
-- `cartridge_region` is not cleared between games, so a headerless game not in the database may inherit the previous game's region.
-
 ### On `dev`, waiting for the user to test (move to `completed.md` once confirmed)
 - A file that can't be loaded now leaves the running game alone and shows a message for 4 seconds.
 - The File menu lists the five most recent games.
