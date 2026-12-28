@@ -247,13 +247,18 @@ void Input_Init(const std::string& configDir) {
     std::string userDb = g_configDir + "/gamecontrollerdb.txt";
     const char* basePath = SDL_GetBasePath();
     std::string exeDb = basePath ? (std::string(basePath) + "gamecontrollerdb.txt") : "";
-    if (fs::exists(userDb)) {
+    // Unreadable counts as missing; the throwing fs::exists would end the program
+    auto exists = [](const std::string& path) {
+        std::error_code ec;
+        return fs::exists(path, ec);
+    };
+    if (exists(userDb)) {
         SDL_AddGamepadMappingsFromFile(userDb.c_str());
-    } else if (!exeDb.empty() && fs::exists(exeDb)) {
+    } else if (!exeDb.empty() && exists(exeDb)) {
         SDL_AddGamepadMappingsFromFile(exeDb.c_str());
-    } else if (fs::exists("gamecontrollerdb.txt")) {
+    } else if (exists("gamecontrollerdb.txt")) {
         SDL_AddGamepadMappingsFromFile("gamecontrollerdb.txt");
-    } else if (fs::exists("../gamecontrollerdb.txt")) {
+    } else if (exists("../gamecontrollerdb.txt")) {
         SDL_AddGamepadMappingsFromFile("../gamecontrollerdb.txt");
     }
 

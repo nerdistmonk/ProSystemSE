@@ -1,10 +1,4 @@
-**Portable build** (your current goal)
-- Ship `libSDL3.so.0` next to the binary and add `$ORIGIN` to the RUNPATH, or link SDL3 statically.
-- Decide whether the exe-dir `ProSystem.dat` should win over a stale one in `~/.config`.
-
 **Robustness issues from the sweep**
-- Non-A78 files like the UF2 are still loaded as raw ROMs; they should be rejected with a clear error.
-- An unset or unwritable `$HOME` crashes or writes to `/`.
 - `XDG_CONFIG_HOME` is ignored.
 - `-s` with an invalid sample rate gives silent audio.
 - The file-dialog callback has a possible data race.

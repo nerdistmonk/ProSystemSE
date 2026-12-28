@@ -38,25 +38,32 @@ static std::vector<std::string> g_recentRoms;
 static std::string g_configDir;
 static std::string g_lastRomDir = "";
 
+// Unreadable counts as missing; the throwing fs::exists would end the program
+static bool FileExists(const fs::path& path) {
+    std::error_code ec;
+    return fs::exists(path, ec);
+}
+
 void LoadConfigHistory() {
     const char* home = std::getenv("HOME");
     if (!home) return;
     g_configDir = std::string(home) + "/.config/prosystem";
-    fs::create_directories(g_configDir);
+    // If this fails, nothing gets saved but the emulator still runs
+    std::error_code dirError;
+    fs::create_directories(g_configDir, dirError);
 
     std::ifstream infile(g_configDir + "/history.txt");
     std::string line;
     g_recentRoms.clear();
     while (std::getline(infile, line)) {
-        std::error_code ec;
-        if (!line.empty() && fs::exists(fs::path(line), ec)) {
+        if (!line.empty() && FileExists(line)) {
             g_recentRoms.push_back(line);
             if (g_recentRoms.size() >= MAX_RECENT_ROMS) break;
         }
     }
 
     std::ifstream dirFile(g_configDir + "/lastdir.txt");
-    if (std::getline(dirFile, line) && fs::exists(line)) {
+    if (std::getline(dirFile, line) && FileExists(line)) {
         g_lastRomDir = line;
     }
 }
@@ -69,7 +76,7 @@ void SaveConfigHistory(const std::string& romPath) {
     const fs::path p = fs::absolute(romPath, ec);
     const std::string newPath = ec ? romPath : p.string();
 
-    if (fs::exists(p)) {
+    if (FileExists(p)) {
         g_lastRomDir = p.parent_path().string();
         std::ofstream dirFile(g_configDir + "/lastdir.txt");
         dirFile << g_lastRomDir << "\n";
@@ -177,7 +184,7 @@ void LoadBios(const std::string& configDir) {
     searchPaths.push_back("../bios.rom");
 
     for (const auto& path : searchPaths) {
-        if (fs::exists(path)) {
+        if (FileExists(path)) {
             if (bios_Load(path)) {
                 bios_enabled = true;
                 std::cout << "Loaded 7800 BIOS: " << path << std::endl;
@@ -197,15 +204,15 @@ bool LoadRomAndApplyDatabase(const std::string& path) {
     std::string configDb = g_configDir + "/ProSystem.dat";
     std::string exeDb = basePath ? (std::string(basePath) + "ProSystem.dat") : "";
 
-    if (fs::exists(configDb)) {
+    if (FileExists(configDb)) {
         dbPath = configDb;
         database_filename = dbPath.c_str();
-    } else if (!exeDb.empty() && fs::exists(exeDb)) {
+    } else if (!exeDb.empty() && FileExists(exeDb)) {
         dbPath = exeDb;
         database_filename = dbPath.c_str();
-    } else if (fs::exists("ProSystem.dat")) {
+    } else if (FileExists("ProSystem.dat")) {
         database_filename = "ProSystem.dat";
-    } else if (fs::exists("../ProSystem.dat")) {
+    } else if (FileExists("../ProSystem.dat")) {
         database_filename = "../ProSystem.dat";
     }
 
